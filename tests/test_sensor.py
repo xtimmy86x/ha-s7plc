@@ -87,6 +87,20 @@ def test_sensor_with_device_class_temperature(sensor_factory):
     assert sensor._attr_native_unit_of_measurement == "°C"
 
 
+@pytest.mark.parametrize(
+    ("seconds", "display"),
+    [(0, "00:00"), (59, "00:59"), (60, "01:00"), (125, "02:05"),
+     (3605, "60:05"), (65535, "1092:15"), (None, None)],
+)
+def test_word_duration_preserves_seconds(sensor_factory, mock_coordinator, seconds, display):
+    topic = "sensor:DB1,WORD4"
+    sensor = sensor_factory(address="DB1,WORD4", topic=topic, device_class="duration")
+    mock_coordinator.data = {topic: seconds}
+    assert sensor.native_value == seconds
+    assert sensor._attr_native_unit_of_measurement == "s"
+    assert sensor.extra_state_attributes.get("duration_mmss") == display
+
+
 def test_sensor_with_device_class_energy(sensor_factory):
     """Test sensor with energy device class (TOTAL_INCREASING)."""
     sensor = sensor_factory(device_class="energy")

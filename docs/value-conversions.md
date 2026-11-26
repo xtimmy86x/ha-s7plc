@@ -35,6 +35,32 @@ domain, PLC write. This applies to select option maps, cover status words,
 climate preset modes and HVAC status words.
 
 
+## PLC durations in seconds
+
+For a numeric sensor whose register counts seconds, open the value conversion
+section, leave the conversion set to **None**, and click **Use PLC seconds as a
+duration**. Save the sensor. The shortcut sets the Home Assistant device class
+and unit. For example, a LOGO! VW4 holding 125 represents 2 minutes and 5 seconds:
+
+```yaml
+sensors:
+  - name: Cycle duration
+    address: DB1,WORD4
+    device_class: duration
+    unit_of_measurement: s
+```
+
+The native value is 125 seconds. The sensor also exposes `duration_mmss`
+as `02:05`, which the panel uses for its live state. Minutes may exceed 59,
+and the formatted attribute omits fractional seconds. To use the same display
+in a Home Assistant dashboard, select the attribute in a Tile card:
+
+```yaml
+type: tile
+entity: sensor.cycle_duration
+state_content: duration_mmss
+```
+
 ## YAML schema
 
 Omit `value_conversions` for identity behaviour. Each channel contains exactly

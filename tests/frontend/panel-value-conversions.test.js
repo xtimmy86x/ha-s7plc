@@ -23,6 +23,7 @@ afterEach(() => {
 
 function openSensorEditor(entity = {}, language = "en") {
   const entry = createEntry();
+  entry.selector_options.device_classes.sensors = ["duration", "temperature"];
   entry.entities.sensors = [{
     name: "Converted sensor",
     address: "DB1,REAL0",
@@ -45,6 +46,36 @@ function selectKind(form, kind) {
 }
 
 describe("value conversion editor", () => {
+  test("sets native duration metadata on a WORD without changing the PLC value", () => {
+    const sensor = { address: "DB1,WORD4" };
+    const { panel, form, row } = openSensorEditor(sensor, "it");
+    const shortcut = row.querySelector("[data-duration-seconds]");
+    expect(shortcut.textContent).toBe("Usa i secondi del PLC come durata");
+    selectKind(form, "expression");
+    expect(shortcut.parentElement.hidden).toBe(true);
+    selectKind(form, "");
+    expect(shortcut.parentElement.hidden).toBe(false);
+    shortcut.click();
+    const saved = panel.formEntity(form, sensor, "sensors");
+    expect(saved).toMatchObject({ ...sensor, device_class: "duration", unit_of_measurement: "s" });
+    expect(saved).not.toHaveProperty("value_conversions");
+  });
+
+  test("shows formatted durations and preserves availability in the live panel", () => {
+    const { panel } = openSensorEditor();
+    const id = "sensor.cycle_duration";
+    const state = { state: "125", attributes: { device_class: "duration", unit_of_measurement: "s" } };
+    panel._hass.states[id] = state;
+    expect(panel.stateText(id)).toBe("125 s");
+    state.attributes.duration_mmss = "02:05";
+    expect(panel.stateText(id)).toBe("02:05");
+    state.state = "unavailable";
+    panel._hass.formatEntityState = vi.fn(() => "Unavailable");
+    expect(panel.stateText(id)).toBe("Unavailable");
+    expect(panel._hass.formatEntityState).toHaveBeenCalledWith(state);
+    expect(panel.stateText("sensor.boiler_temperature")).toBe("42.5 °C");
+  });
+
   test("renders every localized channel with accessible directional controls", () => {
     const entry = createEntry();
     const panel = createPanel(entry);
