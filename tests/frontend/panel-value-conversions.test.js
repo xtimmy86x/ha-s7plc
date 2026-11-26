@@ -56,9 +56,22 @@ describe("value conversion editor", () => {
     selectKind(form, "");
     expect(shortcut.parentElement.hidden).toBe(false);
     shortcut.click();
+    expect(shortcut.disabled).toBe(true);
+    expect(shortcut.textContent).toBe("Durata in secondi impostata");
+    expect(shortcut.querySelector("ha-icon").getAttribute("icon")).toBe("mdi:check");
     const saved = panel.formEntity(form, sensor, "sensors");
     expect(saved).toMatchObject({ ...sensor, device_class: "duration", unit_of_measurement: "s" });
     expect(saved).not.toHaveProperty("value_conversions");
+  });
+
+  test("reflects the default seconds unit and manual edits in the duration shortcut", () => {
+    const { row, form } = openSensorEditor({ device_class: "duration" });
+    const shortcut = row.querySelector("[data-duration-seconds]");
+    expect(shortcut.disabled).toBe(true);
+    form.elements.unit_of_measurement.value = "min";
+    form.elements.unit_of_measurement.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(shortcut.disabled).toBe(false);
+    expect(shortcut.querySelector("ha-icon").getAttribute("icon")).toBe("mdi:timer-outline");
   });
 
   test("shows formatted durations and preserves availability in the live panel", () => {
