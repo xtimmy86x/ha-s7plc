@@ -49,12 +49,14 @@ describe("value conversion editor", () => {
   test("sets native duration metadata on a WORD without changing the PLC value", () => {
     const sensor = { address: "DB1,WORD4" };
     const { panel, form, row } = openSensorEditor(sensor, "it");
-    const shortcut = row.querySelector("[data-duration-seconds]");
+    const shortcut = form.querySelector('[data-section="behavior"] [data-duration-seconds]');
+    expect(row.querySelector("[data-duration-seconds]")).toBeNull();
+    expect(shortcut.previousElementSibling.dataset.field).toBe("unit_of_measurement");
     expect(shortcut.textContent).toBe("Usa i secondi del PLC come durata");
     selectKind(form, "expression");
-    expect(shortcut.parentElement.hidden).toBe(true);
+    expect(shortcut.hidden).toBe(true);
     selectKind(form, "");
-    expect(shortcut.parentElement.hidden).toBe(false);
+    expect(shortcut.hidden).toBe(false);
     shortcut.click();
     expect(shortcut.disabled).toBe(true);
     expect(shortcut.textContent).toBe("Durata in secondi impostata");
@@ -65,13 +67,25 @@ describe("value conversion editor", () => {
   });
 
   test("reflects the default seconds unit and manual edits in the duration shortcut", () => {
-    const { row, form } = openSensorEditor({ device_class: "duration" });
-    const shortcut = row.querySelector("[data-duration-seconds]");
+    const { form } = openSensorEditor({ device_class: "duration" });
+    const shortcut = form.querySelector('[data-section="behavior"] [data-duration-seconds]');
     expect(shortcut.disabled).toBe(true);
     form.elements.unit_of_measurement.value = "min";
     form.elements.unit_of_measurement.dispatchEvent(new Event("input", { bubbles: true }));
     expect(shortcut.disabled).toBe(false);
     expect(shortcut.querySelector("ha-icon").getAttribute("icon")).toBe("mdi:timer-outline");
+  });
+
+  test("updates the shortcut when switching between a text address and a WORD", () => {
+    const { panel, form } = openSensorEditor({ address: "DB1,CHAR0" });
+    const shortcut = form.querySelector("[data-duration-seconds]");
+    expect(shortcut.hidden).toBe(true);
+    form.elements.address.value = "DB1,WORD4";
+    panel.syncValueConversions(form);
+    expect(shortcut.hidden).toBe(false);
+    form.elements.address.value = "";
+    panel.syncValueConversions(form);
+    expect(shortcut.hidden).toBe(true);
   });
 
   test("shows formatted durations and preserves availability in the live panel", () => {

@@ -37,10 +37,10 @@ climate preset modes and HVAC status words.
 
 ## PLC durations in seconds
 
-For a numeric sensor whose register counts seconds, open the value conversion
-section, leave the conversion set to **None**, and click **Use PLC seconds as a
-duration**. Save the sensor. The shortcut sets the Home Assistant device class
-and unit. For example, a LOGO! VW4 holding 125 represents 2 minutes and 5 seconds:
+For a numeric sensor whose register counts seconds, open **Behavior** and click
+**Use PLC seconds as a duration** below the device class and unit fields.
+The shortcut appears when the sensor has no value conversion. Save the sensor
+to apply the Home Assistant device class and unit. For example, a LOGO! VW4 holding 125 represents 2 minutes and 5 seconds:
 
 ```yaml
 sensors:
