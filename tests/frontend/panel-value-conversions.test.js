@@ -23,6 +23,7 @@ afterEach(() => {
 
 function openSensorEditor(entity = {}, language = "en") {
   const entry = createEntry();
+  entry.selector_options.device_classes.sensors = ["duration", "temperature"];
   entry.entities.sensors = [{
     name: "Converted sensor",
     address: "DB1,REAL0",
@@ -45,6 +46,63 @@ function selectKind(form, kind) {
 }
 
 describe("value conversion editor", () => {
+  test("sets native duration metadata on a WORD without changing the PLC value", () => {
+    const sensor = { address: "DB1,WORD4" };
+    const { panel, form, row } = openSensorEditor(sensor, "it");
+    const shortcut = form.querySelector('[data-section="behavior"] [data-duration-seconds]');
+    expect(row.querySelector("[data-duration-seconds]")).toBeNull();
+    expect(shortcut.previousElementSibling.dataset.field).toBe("unit_of_measurement");
+    expect(shortcut.textContent).toBe("Usa i secondi del PLC come durata");
+    selectKind(form, "expression");
+    expect(shortcut.hidden).toBe(true);
+    selectKind(form, "");
+    expect(shortcut.hidden).toBe(false);
+    shortcut.click();
+    expect(shortcut.disabled).toBe(true);
+    expect(shortcut.textContent).toBe("Durata in secondi impostata");
+    expect(shortcut.querySelector("ha-icon").getAttribute("icon")).toBe("mdi:check");
+    const saved = panel.formEntity(form, sensor, "sensors");
+    expect(saved).toMatchObject({ ...sensor, device_class: "duration", unit_of_measurement: "s" });
+    expect(saved).not.toHaveProperty("value_conversions");
+  });
+
+  test("reflects the default seconds unit and manual edits in the duration shortcut", () => {
+    const { form } = openSensorEditor({ device_class: "duration" });
+    const shortcut = form.querySelector('[data-section="behavior"] [data-duration-seconds]');
+    expect(shortcut.disabled).toBe(true);
+    form.elements.unit_of_measurement.value = "min";
+    form.elements.unit_of_measurement.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(shortcut.disabled).toBe(false);
+    expect(shortcut.querySelector("ha-icon").getAttribute("icon")).toBe("mdi:timer-outline");
+  });
+
+  test("updates the shortcut when switching between a text address and a WORD", () => {
+    const { panel, form } = openSensorEditor({ address: "DB1,CHAR0" });
+    const shortcut = form.querySelector("[data-duration-seconds]");
+    expect(shortcut.hidden).toBe(true);
+    form.elements.address.value = "DB1,WORD4";
+    panel.syncValueConversions(form);
+    expect(shortcut.hidden).toBe(false);
+    form.elements.address.value = "";
+    panel.syncValueConversions(form);
+    expect(shortcut.hidden).toBe(true);
+  });
+
+  test("shows formatted durations and preserves availability in the live panel", () => {
+    const { panel } = openSensorEditor();
+    const id = "sensor.cycle_duration";
+    const state = { state: "125", attributes: { device_class: "duration", unit_of_measurement: "s" } };
+    panel._hass.states[id] = state;
+    expect(panel.stateText(id)).toBe("125 s");
+    state.attributes.duration_mmss = "02:05";
+    expect(panel.stateText(id)).toBe("02:05");
+    state.state = "unavailable";
+    panel._hass.formatEntityState = vi.fn(() => "Unavailable");
+    expect(panel.stateText(id)).toBe("Unavailable");
+    expect(panel._hass.formatEntityState).toHaveBeenCalledWith(state);
+    expect(panel.stateText("sensor.boiler_temperature")).toBe("42.5 °C");
+  });
+
   test("renders every localized channel with accessible directional controls", () => {
     const entry = createEntry();
     const panel = createPanel(entry);

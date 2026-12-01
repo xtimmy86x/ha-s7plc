@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import numbers
 from collections import deque
 from dataclasses import dataclass
@@ -643,7 +644,18 @@ class S7Sensor(S7BaseEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
-        return super().extra_state_attributes
+        attrs = super().extra_state_attributes
+        if (
+            self._attr_device_class == SensorDeviceClass.DURATION
+            and self._attr_native_unit_of_measurement == "s"
+        ):
+            value = self.native_value
+            if type(value) in (int, float) and math.isfinite(value):
+                seconds = int(value)
+                minutes, remainder = divmod(abs(seconds), 60)
+                sign = "-" if seconds < 0 else ""
+                attrs["duration_mmss"] = f"{sign}{minutes:02d}:{remainder:02d}"
+        return attrs
 
 
 class S7EntitySync(S7BaseEntity, SensorEntity):
