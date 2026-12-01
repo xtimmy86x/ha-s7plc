@@ -643,11 +643,51 @@
           "off_command_address": {
             "label": "AUS-Adresse (optional)",
             "description": "Nur verwenden, wenn das Ausschalten einen separaten Ausgang erfordert. Leer lassen, um dieselbe Befehlsadresse für EIN und AUS zu verwenden."
+          },
+          "color_scale": {
+            "label": "SPS-Farbbereich",
+            "options": {
+              "255": "0–255",
+              "100": "0–100 %"
+            },
+            "description": "255 für DMX-Bytes oder 100 für Prozentwerte der SPS wählen."
+          },
+          "red_command_address": {
+            "label": "Rot – Befehl",
+            "description": "Beschreibbares SPS-Register für diese Komponente."
+          },
+          "red_state_address": {
+            "label": "Rot – Rückmeldung (optional)",
+            "description": "Leer lassen, um das Befehlsregister zu lesen."
+          },
+          "green_command_address": {
+            "label": "Grün – Befehl",
+            "description": "Beschreibbares SPS-Register für diese Komponente."
+          },
+          "green_state_address": {
+            "label": "Grün – Rückmeldung (optional)",
+            "description": "Leer lassen, um das Befehlsregister zu lesen."
+          },
+          "blue_command_address": {
+            "label": "Blau – Befehl",
+            "description": "Beschreibbares SPS-Register für diese Komponente."
+          },
+          "blue_state_address": {
+            "label": "Blau – Rückmeldung (optional)",
+            "description": "Leer lassen, um das Befehlsregister zu lesen."
+          },
+          "white_command_address": {
+            "label": "Weiß – Befehl",
+            "description": "Beschreibbares SPS-Register für diese Komponente."
+          },
+          "white_state_address": {
+            "label": "Weiß – Rückmeldung (optional)",
+            "description": "Leer lassen, um das Befehlsregister zu lesen."
           }
         },
         "mode": {
           "title": "Lichttyp",
-          "description": "Ein/Aus- oder Helligkeitssteuerung wählen",
+          "description": "Ein/Aus, Helligkeit und Farbe",
           "options": {
             "on_off": {
               "title": "Ein/Aus",
@@ -656,8 +696,20 @@
             "dimmable": {
               "title": "Dimmbar",
               "description": "Ein, aus und Helligkeitsregelung"
+            },
+            "rgb": {
+              "title": "RGB",
+              "description": "Steuert Helligkeit und drei Farbkanäle"
+            },
+            "rgbw": {
+              "title": "RGBW",
+              "description": "Steuert Helligkeit und vier Farbkanäle einschließlich Weiß"
             }
           }
+        },
+        "color": {
+          "title": "Farbkanäle",
+          "description": "Für jede Komponente eine Befehlsadresse angeben. Bei separater Rückmeldung zusätzlich die Statusadresse eintragen."
         }
       },
       "buttons": {
@@ -1314,7 +1366,11 @@
       "dual_pulse_same_address": "Die EIN- und AUS-Befehlsadressen müssen unterschiedlich sein.",
       "dual_pulse_conflict": "Impulssteuerung mit AUS-Adresse kann nicht mit Synchronisierung oder Einzelbefehlen kombiniert werden.",
       "dual_pulse_requires_output_bits": "Die EIN- und AUS-Adressen müssen beschreibbare BIT-Adressen sein (Q, M oder DB).",
-      "dual_pulse_invalid_feedback": "Die Rückmeldung muss eine BIT-Adresse sein, die sich von beiden Impulsausgängen unterscheidet."
+      "dual_pulse_invalid_feedback": "Die Rückmeldung muss eine BIT-Adresse sein, die sich von beiden Impulsausgängen unterscheidet.",
+      "light_color_commands_required": "Für jeden ausgewählten Farbkanal eine Befehlsadresse angeben.",
+      "invalid_light_color_scale": "Als Farbmaximum 100 oder 255 wählen.",
+      "invalid_light_color_address": "Bit-Adressen zum Schalten und numerische Register für Helligkeit und Farbe verwenden. Befehlsregister müssen beschreibbar sein und den Wertebereich unterstützen.",
+      "overlapping_light_color_addresses": "Schalten, Helligkeit und einzelne Farbkanäle müssen getrennte Speicherbereiche verwenden."
     },
     "editor": {
       "configuration_yaml": "Erweitertes YAML",

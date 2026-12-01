@@ -172,6 +172,47 @@ A brightness-controlled light entity using `ColorMode.BRIGHTNESS`. A dimmer ligh
 - **OFF Address** (optional, shown in Pulse Command Mode): Set it only if switching off requires a different output. Otherwise leave it empty to keep using one command address. See [pulse control with an OFF address](advanced-features.md#optional-off-pulse-address).
 - **Pulse Duration**: Duration of the pulse in seconds (0.1-60s, default: 0.5s). Used in Pulse Command Mode
 
+#### RGB and RGBW lights
+
+In the panel, choose **Lights → Add light → RGB** or **RGBW**. Home Assistant
+shows one light with a power button, a master brightness slider and a color
+picker. Choose RGBW for fixtures with a separate white channel.
+
+Configure power and brightness as for a dimmer. For each color, enter the PLC
+command address. The integration reads that same register for feedback unless
+you also set a separate state address. Point feedback at the values updated
+by wall controls so Home Assistant can follow local changes.
+
+For example, this RGBW light uses a percentage master dimmer and four DMX
+component bytes. The red channel has a separate feedback register.
+
+```yaml
+lights:
+  - name: Living room RGBW
+    state_address: "DB1,X0.0"
+    brightness_state_address: "DB1,B1"
+    value_conversions:
+      brightness:
+        type: linear_scale
+        plc_min: 0
+        plc_max: 100
+        ha_min: 0
+        ha_max: 255
+        clamp: true
+    color_scale: 255
+    red_command_address: "DB1,B2"
+    green_command_address: "DB1,B3"
+    blue_command_address: "DB1,B4"
+    white_command_address: "DB1,B5"
+    red_state_address: "DB1,B6"
+```
+
+Omit both white addresses for RGB. Use `color_scale: 100` if the PLC stores all
+color components as percentages. Each component needs its own numeric register
+that covers the selected range. A brightness-only command writes the master
+dimmer and leaves the color components in the PLC. The PLC applies master
+brightness to the fixture.
+
 #### Cover (Traditional Open/Close)
 
 - **Name** (optional): Custom friendly name for the entity. If not provided, a name is generated from the address

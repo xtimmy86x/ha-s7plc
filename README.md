@@ -190,6 +190,7 @@ Comprehensive documentation is available in the [`docs/`](docs/) directory:
 | **Sensor** | ✅ | ❌ | Numeric types, strings, multipliers, precision |
 | **Switch** | ✅ | ✅ | State sync, pulse command mode, separate state/command addresses |
 | **Light (On/Off)** | ✅ | ✅ | State sync, pulse command mode, separate state/command addresses |
+| **RGB / RGBW Light** | ✅ | ✅ | Master brightness, color picker and optional per-channel PLC feedback |
 | **Dimmer Light** | ✅ | ✅ | Brightness control, configurable scale, optional actuator relay |
 | **Cover** | ✅ | ✅ | Open/close commands, position control (0–100%), stop, timing |
 | **Button** | ❌ | ✅ | Pulse output with configurable duration (0.1-60s, supports decimals) |

@@ -643,11 +643,51 @@
           "off_command_address": {
             "label": "Indirizzo OFF (facoltativo)",
             "description": "Usalo solo se lo spegnimento richiede un’uscita separata. Lascia vuoto per usare lo stesso indirizzo comando sia per ON che per OFF."
+          },
+          "color_scale": {
+            "label": "Intervallo colore PLC",
+            "options": {
+              "255": "0–255",
+              "100": "0–100 %"
+            },
+            "description": "Scegli 255 per i byte DMX o 100 per i valori PLC in percentuale."
+          },
+          "red_command_address": {
+            "label": "Comando rosso",
+            "description": "Registro PLC scrivibile per questo componente."
+          },
+          "red_state_address": {
+            "label": "Stato rosso (opzionale)",
+            "description": "Lascia vuoto per leggere il registro di comando."
+          },
+          "green_command_address": {
+            "label": "Comando verde",
+            "description": "Registro PLC scrivibile per questo componente."
+          },
+          "green_state_address": {
+            "label": "Stato verde (opzionale)",
+            "description": "Lascia vuoto per leggere il registro di comando."
+          },
+          "blue_command_address": {
+            "label": "Comando blu",
+            "description": "Registro PLC scrivibile per questo componente."
+          },
+          "blue_state_address": {
+            "label": "Stato blu (opzionale)",
+            "description": "Lascia vuoto per leggere il registro di comando."
+          },
+          "white_command_address": {
+            "label": "Comando bianco",
+            "description": "Registro PLC scrivibile per questo componente."
+          },
+          "white_state_address": {
+            "label": "Stato bianco (opzionale)",
+            "description": "Lascia vuoto per leggere il registro di comando."
           }
         },
         "mode": {
           "title": "Tipo di luce",
-          "description": "Scegli il controllo On/Off o della luminosità",
+          "description": "Accensione, luminosità e colore",
           "options": {
             "on_off": {
               "title": "On/Off",
@@ -656,8 +696,20 @@
             "dimmable": {
               "title": "Dimmerabile",
               "description": "Accensione, spegnimento e regolazione della luminosità"
+            },
+            "rgb": {
+              "title": "RGB",
+              "description": "Regola la luminosità e i tre canali colore"
+            },
+            "rgbw": {
+              "title": "RGBW",
+              "description": "Regola la luminosità e i quattro canali colore, incluso il bianco"
             }
           }
+        },
+        "color": {
+          "title": "Canali colore",
+          "description": "Inserisci un indirizzo di comando per ogni componente. Aggiungi un indirizzo di stato se il PLC restituisce il valore in un registro separato."
         }
       },
       "buttons": {
@@ -1314,7 +1366,11 @@
       "dual_pulse_same_address": "Gli indirizzi comando ON e OFF devono essere diversi.",
       "dual_pulse_conflict": "Il comando a impulso con indirizzo OFF non può essere combinato con sincronizzazione o comando singolo.",
       "dual_pulse_requires_output_bits": "Gli indirizzi ON e OFF devono essere indirizzi BIT scrivibili (Q, M o DB).",
-      "dual_pulse_invalid_feedback": "Il feedback deve essere un indirizzo BIT diverso da entrambe le uscite a impulso."
+      "dual_pulse_invalid_feedback": "Il feedback deve essere un indirizzo BIT diverso da entrambe le uscite a impulso.",
+      "light_color_commands_required": "Inserisci un indirizzo di comando per ogni canale colore selezionato.",
+      "invalid_light_color_scale": "Scegli un valore massimo di 100 o 255 per il colore.",
+      "invalid_light_color_address": "Usa indirizzi BIT per l’accensione e registri numerici per luminosità e colore. I registri di comando devono essere scrivibili e supportare l’intervallo scelto.",
+      "overlapping_light_color_addresses": "Accensione, luminosità e canali colore distinti devono usare aree di memoria separate."
     },
     "editor": {
       "configuration_yaml": "YAML avanzato",

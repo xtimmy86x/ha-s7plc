@@ -643,11 +643,51 @@
           "off_command_address": {
             "label": "Adres WYŁ. (opcjonalny)",
             "description": "Używaj tylko wtedy, gdy wyłączenie wymaga oddzielnego wyjścia. Pozostaw puste, aby używać tego samego adresu polecenia do włączania i wyłączania."
+          },
+          "color_scale": {
+            "label": "Zakres koloru PLC",
+            "options": {
+              "255": "0–255",
+              "100": "0–100 %"
+            },
+            "description": "Wybierz 255 dla bajtów DMX lub 100 dla wartości procentowych PLC."
+          },
+          "red_command_address": {
+            "label": "Czerwony – polecenie",
+            "description": "Zapisywalny rejestr PLC dla tego kanału."
+          },
+          "red_state_address": {
+            "label": "Czerwony – stan (opcjonalnie)",
+            "description": "Pozostaw puste, aby odczytywać rejestr polecenia."
+          },
+          "green_command_address": {
+            "label": "Zielony – polecenie",
+            "description": "Zapisywalny rejestr PLC dla tego kanału."
+          },
+          "green_state_address": {
+            "label": "Zielony – stan (opcjonalnie)",
+            "description": "Pozostaw puste, aby odczytywać rejestr polecenia."
+          },
+          "blue_command_address": {
+            "label": "Niebieski – polecenie",
+            "description": "Zapisywalny rejestr PLC dla tego kanału."
+          },
+          "blue_state_address": {
+            "label": "Niebieski – stan (opcjonalnie)",
+            "description": "Pozostaw puste, aby odczytywać rejestr polecenia."
+          },
+          "white_command_address": {
+            "label": "Biały – polecenie",
+            "description": "Zapisywalny rejestr PLC dla tego kanału."
+          },
+          "white_state_address": {
+            "label": "Biały – stan (opcjonalnie)",
+            "description": "Pozostaw puste, aby odczytywać rejestr polecenia."
           }
         },
         "mode": {
           "title": "Typ światła",
-          "description": "Wybierz typ zainstalowanego światła.",
+          "description": "Zasilanie, jasność i kolor",
           "options": {
             "on_off": {
               "title": "Włącz / Wyłącz",
@@ -656,8 +696,20 @@
             "dimmable": {
               "title": "Włącz / Wyłącz ze ściemnianiem",
               "description": "Włączanie, wyłączanie i regulacja jasności."
+            },
+            "rgb": {
+              "title": "RGB",
+              "description": "Steruje jasnością i trzema kanałami koloru"
+            },
+            "rgbw": {
+              "title": "RGBW",
+              "description": "Steruje jasnością i czterema kanałami koloru, w tym białym"
             }
           }
+        },
+        "color": {
+          "title": "Kanały koloru",
+          "description": "Podaj adres polecenia dla każdego kanału. Jeśli PLC zgłasza stan w oddzielnym rejestrze, dodaj adres stanu."
         }
       },
       "buttons": {
@@ -1314,7 +1366,11 @@
       "dual_pulse_same_address": "Adresy poleceń WŁ. i WYŁ. muszą być różne.",
       "dual_pulse_conflict": "Sterowania impulsowego z adresem WYŁ. nie można łączyć z synchronizacją ani pojedynczym poleceniem.",
       "dual_pulse_requires_output_bits": "Adresy WŁ. i WYŁ. muszą być zapisywalnymi adresami BIT (Q, M lub DB).",
-      "dual_pulse_invalid_feedback": "Informacja zwrotna musi mieć adres BIT inny niż oba wyjścia impulsowe."
+      "dual_pulse_invalid_feedback": "Informacja zwrotna musi mieć adres BIT inny niż oba wyjścia impulsowe.",
+      "light_color_commands_required": "Podaj adres polecenia dla każdego wybranego kanału koloru.",
+      "invalid_light_color_scale": "Wybierz maksymalną wartość koloru 100 lub 255.",
+      "invalid_light_color_address": "Użyj adresów BIT do zasilania i rejestrów liczbowych do jasności i koloru. Rejestry poleceń muszą umożliwiać zapis i obsługiwać wybrany zakres.",
+      "overlapping_light_color_addresses": "Zasilanie, jasność i poszczególne kanały koloru wymagają osobnych obszarów pamięci."
     },
     "editor": {
       "configuration_yaml": "Konfiguracja YAML",

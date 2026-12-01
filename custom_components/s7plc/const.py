@@ -15,7 +15,7 @@ PLATFORMS = [
 VERSION = "8.1.1"
 # Minor 2: entities no longer persist values equal to their platform default.
 CONFIG_ENTRY_MINOR_VERSION = 2
-FRONTEND_BUILD = "20261130.1"
+FRONTEND_BUILD = "20261201.1"
 
 PANEL_URL = "s7plc-config"
 
@@ -119,6 +119,13 @@ CONF_PATTERN = "pattern"
 CONF_SCAN_INTERVAL = "scan_interval"
 CONF_BRIGHTNESS_STATE_ADDRESS = "brightness_state_address"
 CONF_BRIGHTNESS_COMMAND_ADDRESS = "brightness_command_address"
+LIGHT_COLOR_CHANNELS = ("red", "green", "blue", "white")
+CONF_COLOR_SCALE = "color_scale"
+LIGHT_COLOR_ADDRESS_FIELDS = tuple(
+    f"{channel}_{role}_address"
+    for channel in LIGHT_COLOR_CHANNELS
+    for role in ("command", "state")
+)
 CONF_BRIGHTNESS_SCALE = "brightness_scale"
 CONF_VALUE_MULTIPLIER = "value_multiplier"
 CONF_VALUE_CONVERSIONS = "value_conversions"

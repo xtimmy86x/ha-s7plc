@@ -8,12 +8,14 @@ from homeassistant.components.light import ColorMode, LightEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import DeviceInfo
 
 from .const import (
     CONF_AREA,
     CONF_BRIGHTNESS_COMMAND_ADDRESS,
     CONF_BRIGHTNESS_STATE_ADDRESS,
+    CONF_COLOR_SCALE,
     CONF_COMMAND_ADDRESS,
     CONF_LIGHTS,
     CONF_OFF_COMMAND_ADDRESS,
@@ -25,6 +27,7 @@ from .const import (
     CONF_SYNC_STATE,
     CONF_UID,
     DEFAULT_PULSE_DURATION,
+    LIGHT_COLOR_CHANNELS,
 )
 from .entity import S7BoolSyncEntity, async_configure_entity_availability
 from .helpers import default_entity_name, get_coordinator_and_device_info
@@ -87,6 +90,13 @@ async def async_setup_entry(
                 f"{topic}:brightness", brightness_state_address, scan_interval
             )
 
+        color_commands = {}
+        for channel in LIGHT_COLOR_CHANNELS:
+            if command := item.get(f"{channel}_command_address"):
+                color_commands[channel] = command
+                feedback = item.get(f"{channel}_state_address") or command
+                await coord.add_item(f"{topic}:{channel}", feedback, scan_interval)
+
         entities.append(
             S7Light(
                 coord,
@@ -105,6 +115,8 @@ async def async_setup_entry(
                 brightness_conversion,
                 single_fire_command=single_fire_command,
                 off_command_address=off_command_address,
+                color_commands=color_commands,
+                color_scale=item.get(CONF_COLOR_SCALE, 255),
             )
         )
 
@@ -117,14 +129,7 @@ async def async_setup_entry(
 
 
 class S7Light(S7BoolSyncEntity, LightEntity):
-    """Unified light entity supporting ON/OFF and optional dimmer mode.
-
-    Inherits boolean ON/OFF state management, sync and pulse modes from
-    :class:`S7BoolSyncEntity`.  When a brightness address and conversion are
-    set, the entity additionally supports
-    ``ColorMode.BRIGHTNESS`` and reads/writes brightness through the
-    separate brightness addresses.
-    """
+    """PLC light with boolean power, optional master brightness and RGB(W) channels."""
 
     def __init__(
         self,
@@ -144,6 +149,8 @@ class S7Light(S7BoolSyncEntity, LightEntity):
         brightness_conversion: dict | None = None,
         single_fire_command: bool = False,
         off_command_address: str | None = None,
+        color_commands: dict[str, str] | None = None,
+        color_scale: int = 255,
     ):
         super().__init__(
             coordinator,
@@ -182,12 +189,15 @@ class S7Light(S7BoolSyncEntity, LightEntity):
             brightness_command_address or brightness_state_address
         )
 
-        if self._is_dimmer:
-            self._attr_supported_color_modes = {ColorMode.BRIGHTNESS}
-            self._attr_color_mode = ColorMode.BRIGHTNESS
+        self._color_commands = color_commands or {}
+        self._color_scale = color_scale
+        self._restore_topic_suffixes = ("brightness", *self._color_commands)
+        if self._color_commands:
+            mode = ColorMode.RGBW if "white" in self._color_commands else ColorMode.RGB
         else:
-            self._attr_supported_color_modes = {ColorMode.ONOFF}
-            self._attr_color_mode = ColorMode.ONOFF
+            mode = ColorMode.BRIGHTNESS if self._is_dimmer else ColorMode.ONOFF
+        self._attr_color_mode = mode
+        self._attr_supported_color_modes = {mode}
 
     # ------------------------------------------------------------------
     # Mode helpers
@@ -197,11 +207,9 @@ class S7Light(S7BoolSyncEntity, LightEntity):
     def _is_dimmer(self) -> bool:
         return self._brightness_state_address is not None
 
-    _restore_topic_suffixes = ("brightness",)
-
     @property
     def color_mode(self) -> ColorMode | None:
-        return ColorMode.BRIGHTNESS if self._is_dimmer else ColorMode.ONOFF
+        return self._attr_color_mode
 
     # ------------------------------------------------------------------
     # Availability (extends parent with brightness topic check)
@@ -215,7 +223,32 @@ class S7Light(S7BoolSyncEntity, LightEntity):
             bri_key = f"{self._topic}:brightness"
             if bri_key not in data or data[bri_key] is None:
                 return False
-        return True
+        return (
+            not self._color_commands
+            or self._read_color(self.coordinator.data or {}) is not None
+        )
+
+    def _read_color(self, data: dict) -> tuple[int, ...] | None:
+        components = []
+        for channel in self._color_commands:
+            value = data.get(f"{self._topic}:{channel}")
+            if type(value) not in (int, float) or not math.isfinite(value):
+                return None
+            value = max(0, min(self._color_scale, value))
+            components.append(round(value * 255 / self._color_scale))
+        return tuple(components)
+
+    @property
+    def rgb_color(self):
+        if self.color_mode == ColorMode.RGB:
+            return self._read_color(self._state_data)
+        return None
+
+    @property
+    def rgbw_color(self):
+        if self.color_mode == ColorMode.RGBW:
+            return self._read_color(self._state_data)
+        return None
 
     # ------------------------------------------------------------------
     # Brightness helpers (dimmer mode)
@@ -285,9 +318,19 @@ class S7Light(S7BoolSyncEntity, LightEntity):
     # ------------------------------------------------------------------
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        # Write brightness before boolean on so PLC has the value ready
-        if self._is_dimmer and "brightness" in kwargs:
+        components = (
+            kwargs.get(f"{self.color_mode}_color") if self._color_commands else None
+        )
+        has_brightness = self._is_dimmer and "brightness" in kwargs
+        if components is not None or has_brightness:
             await self._ensure_connected()
+        writes = []
+        if components is not None:
+            for address, component in zip(
+                self._color_commands.values(), components, strict=True
+            ):
+                writes.append((address, component * self._color_scale / 255))
+        if has_brightness:
             try:
                 plc_value = self._ha_to_plc_brightness(kwargs["brightness"])
             except (ValueConversionError, TypeError, ValueError) as err:
@@ -297,9 +340,28 @@ class S7Light(S7BoolSyncEntity, LightEntity):
                     err,
                 )
                 return
-            await self.coordinator.write_batched(
-                self._brightness_command_address, plc_value
-            )
+            writes.append((self._brightness_command_address, plc_value))
+
+        if writes:
+            if len(writes) == 1:
+                await self.coordinator.write_batched(*writes[0])
+            else:
+                results = await self.coordinator.write_multi(writes)
+                if failed := [
+                    address for address, _ in writes if not results.get(address)
+                ]:
+                    raise HomeAssistantError(
+                        f"PLC light write failed for {', '.join(failed)}"
+                    )
+            # A guarded toggle already ON skips the parent's write and refresh.
+            if (
+                self._color_commands
+                and not self._off_command_address
+                and (self._pulse_command or self._single_fire_command)
+                and self.is_on
+            ):
+                await self.coordinator.async_request_refresh()
+                return
         # Delegate boolean on/off + sync/pulse + refresh to parent
         await super().async_turn_on(**kwargs)
 
