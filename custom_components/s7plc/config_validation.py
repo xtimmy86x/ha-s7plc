@@ -25,6 +25,7 @@ from .const import (
     CONF_CLIMATES,
     CONF_CLOSE_COMMAND_ADDRESS,
     CONF_CLOSING_STATE_ADDRESS,
+    CONF_COLOR_SCALE,
     CONF_COMMAND_ADDRESS,
     CONF_COMPARISON_OPERATOR,
     CONF_COMPARISON_VALUE,
@@ -138,6 +139,8 @@ from .const import (
     DEFAULT_PRESET_MODE_HEAT_VALUE,
     DEFAULT_PRESET_MODE_OFF_VALUE,
     DEFAULT_TOGGLE_MODE,
+    LIGHT_COLOR_ADDRESS_FIELDS,
+    LIGHT_COLOR_CHANNELS,
     MAX_PULSE_DURATION,
     MIN_PULSE_DURATION,
     NUMBER_MODES,
@@ -276,6 +279,8 @@ ENTITY_ALLOWED_FIELDS: dict[str, frozenset[str]] = {
         CONF_BRIGHTNESS_STATE_ADDRESS,
         CONF_BRIGHTNESS_COMMAND_ADDRESS,
         CONF_BRIGHTNESS_SCALE,
+        CONF_COLOR_SCALE,
+        *LIGHT_COLOR_ADDRESS_FIELDS,
     },
     CONF_BUTTONS: _COMMON_FIELDS | {CONF_ADDRESS, CONF_BUTTON_PULSE},
     CONF_NUMBERS: _COMMON_FIELDS
@@ -1555,7 +1560,88 @@ class EntityConfigBuilder:
                     return None, bri_cmd_errors
                 item[CONF_BRIGHTNESS_COMMAND_ADDRESS] = bri_cmd_val
 
+        if any(
+            key in user_input for key in (*LIGHT_COLOR_ADDRESS_FIELDS, CONF_COLOR_SCALE)
+        ):
+            if color_error := self._configure_light_color(item, user_input):
+                return None, {"base": color_error}
         return item, {}
+
+    def _configure_light_color(self, item: dict, user_input: dict) -> str | None:
+        """Validate independent component registers before saving a color light."""
+        if not item.get(CONF_BRIGHTNESS_STATE_ADDRESS):
+            return "brightness_state_required_error"
+        scale = user_input.get(CONF_COLOR_SCALE, 255)
+        if str(scale) not in {"100", "255"}:
+            return "invalid_light_color_scale"
+        scale = int(scale)
+        item[CONF_COLOR_SCALE] = scale
+        # Each entry describes one logical channel and its effective outputs.
+        # A command may share its own feedback register.
+        channels = {
+            "power": (
+                item.get(CONF_STATE_ADDRESS),
+                item.get(CONF_COMMAND_ADDRESS) or item.get(CONF_STATE_ADDRESS),
+                item.get(CONF_OFF_COMMAND_ADDRESS),
+            ),
+            "brightness": (
+                item[CONF_BRIGHTNESS_STATE_ADDRESS],
+                item.get(CONF_BRIGHTNESS_COMMAND_ADDRESS)
+                or item[CONF_BRIGHTNESS_STATE_ADDRESS],
+            ),
+        }
+        for channel in LIGHT_COLOR_CHANNELS:
+            command = f"{channel}_command_address"
+            feedback = f"{channel}_state_address"
+            if channel == "white" and not (
+                user_input.get(command) or user_input.get(feedback)
+            ):
+                continue
+            if not user_input.get(command):
+                return "light_color_commands_required"
+            for key in (command, feedback):
+                if user_input.get(key):
+                    address, errors = self._validate_address_field(user_input[key])
+                    if errors:
+                        return errors["base"]
+                    item[key] = address
+            channels[channel] = (item.get(feedback), item[command])
+
+        numeric_types = (
+            DataType.BYTE,
+            DataType.USINT,
+            DataType.SINT,
+            DataType.WORD,
+            DataType.INT,
+            DataType.DWORD,
+            DataType.DINT,
+            DataType.REAL,
+            DataType.LREAL,
+        )
+        occupied = {}
+        for channel, (feedback, *commands) in channels.items():
+            allowed = (DataType.BIT,) if channel == "power" else numeric_types
+            for address in {feedback, *commands} - {None}:
+                tag = parse_tag(address)
+                if tag.data_type not in allowed or tag.length != 1:
+                    return "invalid_light_color_address"
+                if (
+                    channel in LIGHT_COLOR_CHANNELS
+                    and tag.data_type == DataType.SINT
+                    and scale > 127
+                ):
+                    return "invalid_light_color_address"
+                if address in commands and tag.memory_area not in (
+                    MemoryArea.DB,
+                    MemoryArea.MERKER,
+                    MemoryArea.OUTPUT,
+                ):
+                    return "invalid_light_color_address"
+                for offset in range(tag.start, tag.start + tag.size()):
+                    location = (tag.memory_area, tag.db_number, offset)
+                    if occupied.setdefault(location, channel) != channel:
+                        return "overlapping_light_color_addresses"
+        return None
 
     def _build_number_item(
         self,

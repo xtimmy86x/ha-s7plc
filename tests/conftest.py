@@ -954,6 +954,8 @@ class ColorMode:  # pragma: no cover - simple stub
     """Minimal ColorMode stub."""
     ONOFF = "onoff"
     BRIGHTNESS = "brightness"
+    RGB = "rgb"
+    RGBW = "rgbw"
 
 
 class LightEntity:  # pragma: no cover - simple stub

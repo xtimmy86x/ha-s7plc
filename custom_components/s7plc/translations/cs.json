@@ -643,11 +643,51 @@
           "off_command_address": {
             "label": "Adresa VYP (volitelná)",
             "description": "Použijte pouze tehdy, když vypnutí vyžaduje samostatný výstup. Ponechte prázdné pro použití stejné adresy příkazu pro ZAP i VYP."
+          },
+          "color_scale": {
+            "label": "Rozsah barev v PLC",
+            "options": {
+              "255": "0–255",
+              "100": "0–100 %"
+            },
+            "description": "Zvolte 255 pro bajty DMX nebo 100 pro procenta v PLC."
+          },
+          "red_command_address": {
+            "label": "Červená – příkaz",
+            "description": "Zapisovatelný registr PLC pro tento kanál."
+          },
+          "red_state_address": {
+            "label": "Červená – stav (volitelné)",
+            "description": "Pro čtení z registru příkazu ponechte pole prázdné."
+          },
+          "green_command_address": {
+            "label": "Zelená – příkaz",
+            "description": "Zapisovatelný registr PLC pro tento kanál."
+          },
+          "green_state_address": {
+            "label": "Zelená – stav (volitelné)",
+            "description": "Pro čtení z registru příkazu ponechte pole prázdné."
+          },
+          "blue_command_address": {
+            "label": "Modrá – příkaz",
+            "description": "Zapisovatelný registr PLC pro tento kanál."
+          },
+          "blue_state_address": {
+            "label": "Modrá – stav (volitelné)",
+            "description": "Pro čtení z registru příkazu ponechte pole prázdné."
+          },
+          "white_command_address": {
+            "label": "Bílá – příkaz",
+            "description": "Zapisovatelný registr PLC pro tento kanál."
+          },
+          "white_state_address": {
+            "label": "Bílá – stav (volitelné)",
+            "description": "Pro čtení z registru příkazu ponechte pole prázdné."
           }
         },
         "mode": {
           "title": "Typ světla",
-          "description": "Zvolte ovládání zap/vyp nebo jasu",
+          "description": "Zapnutí, jas a barva",
           "options": {
             "on_off": {
               "title": "Zap/Vyp",
@@ -656,8 +696,20 @@
             "dimmable": {
               "title": "Stmívatelné",
               "description": "Zapnutí, vypnutí a ovládání jasu"
+            },
+            "rgb": {
+              "title": "RGB",
+              "description": "Ovládá jas a tři barevné kanály"
+            },
+            "rgbw": {
+              "title": "RGBW",
+              "description": "Ovládá jas a čtyři barevné kanály včetně bílé"
             }
           }
+        },
+        "color": {
+          "title": "Barevné kanály",
+          "description": "Zadejte adresu příkazu pro každý kanál. Pokud PLC hlásí stav v samostatném registru, přidejte adresu zpětné vazby."
         }
       },
       "buttons": {
@@ -1314,7 +1366,11 @@
       "dual_pulse_same_address": "Adresy příkazů ZAP a VYP musí být různé.",
       "dual_pulse_conflict": "Impulzní řízení s adresou VYP nelze kombinovat se synchronizací ani jednorázovým příkazem.",
       "dual_pulse_requires_output_bits": "Adresy ZAP a VYP musí být zapisovatelné adresy BIT (Q, M nebo DB).",
-      "dual_pulse_invalid_feedback": "Zpětná vazba musí mít adresu BIT odlišnou od obou impulzních výstupů."
+      "dual_pulse_invalid_feedback": "Zpětná vazba musí mít adresu BIT odlišnou od obou impulzních výstupů.",
+      "light_color_commands_required": "Zadejte adresu příkazu pro každý vybraný barevný kanál.",
+      "invalid_light_color_scale": "Vyberte maximální hodnotu barvy 100 nebo 255.",
+      "invalid_light_color_address": "Pro zapnutí použijte adresy BIT a pro jas a barvu číselné registry. Registry příkazů musí být zapisovatelné a podporovat zvolený rozsah.",
+      "overlapping_light_color_addresses": "Zapnutí, jas a jednotlivé barevné kanály musí používat oddělené oblasti paměti."
     },
     "editor": {
       "configuration_yaml": "Pokročilý YAML",
