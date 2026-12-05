@@ -240,9 +240,16 @@ class S7BaseEntity(CoordinatorEntity, RestoreEntity):
 
     def _config_signature(self, item: dict[str, Any]) -> str:
         """Do not reuse restored values after incompatible configuration changes."""
+        device_info = self._attr_device_info
+        # DeviceInfo was a TypedDict before Home Assistant 2026.11.
+        identifiers = (
+            device_info.get("identifiers", ())
+            if isinstance(device_info, dict)
+            else device_info.identifiers
+        )
         identity = {
             "type": type(self).__name__,
-            "device": sorted(self._attr_device_info.get("identifiers", ())),
+            "device": sorted(identifiers),
             "item": item,
         }
         return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
