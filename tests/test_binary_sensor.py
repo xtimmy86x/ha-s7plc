@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from unittest.mock import MagicMock, patch
 
@@ -285,6 +287,20 @@ def test_plc_connection_sensor_translation_placeholders(mock_coordinator, device
     
     placeholders = sensor.translation_placeholders
     assert placeholders["plc_name"] == "Test PLC"
+
+
+def test_device_info_upgrade_preserves_name_and_restore_signature(
+    mock_coordinator, device_info
+):
+    """The dataclass fields must produce the same identity as the old dict."""
+    device_info["identifiers"].add(("s7plc", "second_id"))
+    legacy = PlcConnectionBinarySensor(mock_coordinator, device_info, "test:connection")
+    current = PlcConnectionBinarySensor(
+        mock_coordinator, SimpleNamespace(**device_info), "test:connection"
+    )
+    item = {"uid": "test", "address": "DB1,X0.0"}
+    assert current.translation_placeholders == legacy.translation_placeholders
+    assert current._config_signature(item) == legacy._config_signature(item)
 
 
 # ============================================================================
