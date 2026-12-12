@@ -518,6 +518,13 @@ class S7PlcConfigurationPanel extends HTMLElement {
   groupedSelectedIndices(){return GROUP_SELECTED_INDICES(this.selectedIndices);}
   entityCards(entry,type=this.type||TYPES[0],matches=null){const source=entry.entities[type],items=matches??source.map((entity,index)=>({entity,index}));if(!source.length)return `<div class="empty small"><ha-icon icon="mdi:playlist-plus"></ha-icon><h3>${this.t('common.empty')}</h3><p>${this.t('common.empty_help')}</p></div>`;return items.map(({entity:item,index:i})=>{const entityId=entry.entity_ids?.[type]?.[i],selected=this.selectedFor(type,i),main=MAIN_ENTITY_ADDRESS(item,type),more=this.t('actions.more_actions'),menuId=`entity-actions-${type}-${i}`;const action=(name,icon,danger=false)=>`<button type="button" data-entity-action="${name}" data-entity-index="${i}" data-${name}="${i}" data-entity-type="${type}" class="entity-menu-item${danger?' danger':''}" role="menuitem" tabindex="-1" title="${this.t(`actions.${name}`)}" aria-label="${this.t(`actions.${name}`)}"><ha-icon icon="mdi:${icon}"></ha-icon><span>${this.t(`actions.${name}`)}</span></button>`;const name=item.name||main||`${this.t('common.entity')} ${i+1}`,state=entityId?this._hass?.states?.[entityId]:null;return `<article class="${selected?'selected':''}"><div class="entity-leading"><label class="entity-select" title="${this.bt('select_entity')}"><input type="checkbox" data-select="${i}" data-entity-type="${type}" aria-label="${this.bt('select_entity')}" ${selected?'checked':''}><span></span></label><div class="entity-icon"><ha-icon icon="mdi:${this.icon(type)}"></ha-icon></div></div><div class="details"><b>${this.escape(name)}</b><code>${this.escape(main||'—')}</code><div>${this.chips(item,type)}</div>${type==='alarm_groups'?`<details><summary>${this.t('alarms.active')}</summary><div data-alarm-live="${this.escape(entityId||'')}" style="max-height:320px;overflow:auto">${this.alarmList(entityId)}</div></details>`:''}</div><div class="entity-side">${entityId?`<span class="entity-state state-badge tone-${STATE_TONE(entityId,state)}" data-entity-id="${this.escape(entityId)}" title="${this.escape(entityId)}">${this.escape(this.stateText(entityId))}</span>`:''}<div class="entity-overflow"><button type="button" class="icon-btn entity-overflow-toggle" data-overflow-toggle aria-label="${more}" title="${more}" aria-expanded="false" aria-haspopup="menu" aria-controls="${menuId}"><ha-icon icon="mdi:dots-vertical"></ha-icon></button><div id="${menuId}" class="entity-overflow-menu" role="menu" aria-label="${more}" hidden>${action('edit','pencil')}${action('duplicate','content-copy')}${action('delete','delete',true)}</div></div></div><button type="button" class="entity-open" data-entity-action="edit" data-entity-index="${i}" data-entity-type="${type}" aria-label="${this.escape(`${this.t('actions.edit')}: ${name}`)}"></button></article>`;}).join('');}
   updateBulkAction(){const sections=this._viewMode==="sections",count=sections?Object.values(this.groupedSelectedIndices()).reduce((total,indices)=>total+indices.length,0):this.selectedIndicesFor(this.type||TYPES[0]).length,label=`${this.bt('delete_selected')} (${count})`;this.querySelectorAll(sections?'[data-batch-delete-global]':'[data-batch-delete]').forEach(button=>{button.hidden=!count;button.querySelector('span').textContent=label;});const edit=this.querySelector('[data-batch-edit]');if(edit)edit.hidden=!count;const bar=this.querySelector('[data-bulk-bar]');if(bar){bar.hidden=!(this._selectionMode||count);bar.querySelector('[data-bulk-count]').textContent=this.t('selection.count').replace('{count}',count);}}
+  lightTypeBadge(item) {
+    const mode = LIGHT_MODE_FROM_ENTITY(item);
+    const option = `entity_types.lights.mode.options.${mode}`;
+    const label = this.translation(`config_panel.${option}.badge`, this.panelTranslations) ?? this.t(`${option}.title`);
+    const title = `${this.t('entity_types.lights.mode.title')}: ${label}`;
+    return `<span class="light-type-badge" title="${this.escape(title)}">${this.escape(label)}</span>`;
+  }
   chips(item,type){
   const main=MAIN_ENTITY_ADDRESS(item,type);
   const hiddenLegacy=new Set(['scale_raw_min','scale_raw_max','value_multiplier','brightness_scale']);
@@ -553,11 +560,12 @@ class S7PlcConfigurationPanel extends HTMLElement {
   const allChips=[...conversions,...metadata];
   const visible=allChips.slice(0,ENTITY_CARD_CHIP_LIMIT);
   const hiddenCount=allChips.length-visible.length;
-  const markup=visible.map(chip=>chip.summary!=null
+  const properties=visible.map(chip=>chip.summary!=null
     ?`<span class="conversion-chip" title="${this.escape(chip.multiple?`${chip.label}: ${chip.summary}`:chip.summary)}" tabindex="0">${this.escape(chip.multiple?`${chip.label} · ${chip.summary}`:chip.summary)}</span>`
     :chip.flag
     ?`<span class="chip-flag">✓ ${this.escape(chip.label)}</span>`
     :`<span title="${this.escape(`${chip.label}: ${chip.value}`)}">${chip.short!=null?this.escape(chip.short):`${this.escape(chip.label)}: ${this.escape(chip.value)}`}</span>`).join('');
+  const markup = type === 'lights' ? this.lightTypeBadge(item) + properties : properties;
   if(!hiddenCount)return markup;
   const hiddenLabel=(hiddenCount===1?this.t('entity_card.hidden_property'):this.t('entity_card.hidden_properties')).replace('{count}',hiddenCount);
   return `${markup}<span class="chip-overflow" title="${this.escape(hiddenLabel)}" aria-label="${this.escape(hiddenLabel)}">+${hiddenCount}</span>`;
@@ -1278,6 +1286,8 @@ updateOptionsSection();}};
 .details span.conversion-chip{box-sizing:border-box;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.35}
 .details span.conversion-chip:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
 .details span.chip-overflow{background:transparent;box-shadow:inset 0 0 0 1px var(--divider-color);color:var(--secondary-text-color);font-weight:600;white-space:nowrap}
+.details .light-type-badge,.details .light-type-badge~.chip-flag{order:-1}
+.details span.light-type-badge{box-sizing:border-box;font-weight:600;background:color-mix(in srgb,var(--primary-color) 9%,transparent);color:color-mix(in srgb,var(--primary-text-color) 55%,var(--primary-color));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary-color) 28%,transparent)}
 .details span.chip-flag{background:color-mix(in srgb,var(--primary-color) 12%,transparent);color:var(--primary-color);font-weight:600}
 .state-badge{flex:0 0 auto;font-size:12px;font-weight:600;padding:5px 12px;border-radius:99px;background:color-mix(in srgb,var(--primary-color) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary-color) 18%,transparent);color:var(--primary-color);white-space:nowrap;font-variant-numeric:tabular-nums;max-width:150px;overflow:hidden;text-overflow:ellipsis}
 .entity-side{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0}.cards article.overflow-open,.cards article.overflow-open:hover{z-index:100}.entity-overflow{display:block;position:relative}.entity-overflow-menu{position:absolute;z-index:101;top:calc(100% + 4px);right:0;box-sizing:border-box;min-width:148px;padding:5px;border:1px solid var(--divider-color);border-radius:10px;background:var(--card-background-color);box-shadow:0 8px 24px #0003}.entity-overflow-menu[hidden]{display:none}.entity-menu-item{display:flex;width:100%;align-items:center;gap:9px;padding:9px 11px;background:transparent;text-align:left}.entity-menu-item:hover,.entity-menu-item:focus-visible{background:var(--secondary-background-color)}.entity-menu-item ha-icon{--mdc-icon-size:18px}.entity-menu-item.danger{border-top:1px solid var(--divider-color);border-radius:0 0 7px 7px;margin-top:4px;padding-top:10px}
@@ -1336,7 +1346,7 @@ article:has(.tone-error) .entity-icon{background:color-mix(in srgb,var(--error-c
 .cards.list-density .details{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.4fr);align-items:center;gap:12px}
 .cards.list-density .details code{margin:0}.cards.list-density .details>div{flex-wrap:nowrap;overflow:hidden;min-width:0}
 .cards.list-density .details span,.cards.list-density .details span.conversion-chip{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cards.list-density .details span.chip-overflow{flex:0 0 auto}
+.cards.list-density .details span.light-type-badge,.cards.list-density .details span.chip-overflow{flex:0 0 auto}
 .cards.list-density .entity-side{flex:0 0 180px;justify-content:flex-end}.cards.list-density .details>details{grid-column:1/-1}
 .empty-section{padding:10px 16px;background:transparent;border-style:dashed}
 .empty-section .section-toggle>ha-icon{visibility:hidden}.empty-section .section-toggle{cursor:default;opacity:.75}

@@ -694,6 +694,7 @@
               "description": "Switching on and off only"
             },
             "dimmable": {
+              "badge": "Dimmable",
               "title": "Dimmable",
               "description": "On, off, and brightness control"
             },

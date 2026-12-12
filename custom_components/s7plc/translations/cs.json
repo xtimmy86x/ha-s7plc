@@ -694,6 +694,7 @@
               "description": "Pouze zapnutí a vypnutí"
             },
             "dimmable": {
+              "badge": "Stmívatelné",
               "title": "Stmívatelné",
               "description": "Zapnutí, vypnutí a ovládání jasu"
             },

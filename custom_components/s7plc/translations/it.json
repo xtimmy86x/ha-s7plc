@@ -694,6 +694,7 @@
               "description": "Solo accensione e spegnimento"
             },
             "dimmable": {
+              "badge": "Dimmerata",
               "title": "Dimmerabile",
               "description": "Accensione, spegnimento e regolazione della luminosità"
             },

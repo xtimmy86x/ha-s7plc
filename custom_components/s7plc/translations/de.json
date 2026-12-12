@@ -694,6 +694,7 @@
               "description": "Nur ein- und ausschalten"
             },
             "dimmable": {
+              "badge": "Dimmbar",
               "title": "Dimmbar",
               "description": "Ein, aus und Helligkeitsregelung"
             },

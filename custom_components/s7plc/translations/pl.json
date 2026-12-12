@@ -694,6 +694,7 @@
               "description": "Tylko włączanie i wyłączanie."
             },
             "dimmable": {
+              "badge": "Ściemnialne",
               "title": "Włącz / Wyłącz ze ściemnianiem",
               "description": "Włączanie, wyłączanie i regulacja jasności."
             },
