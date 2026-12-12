@@ -84,8 +84,11 @@ def conversion_contexts(entity_type: str, entity: Mapping[str, Any], channel: st
         and not entity.get("preset_mode_bidirectional")
     ):
         read_address = None
-    # number/select command defaults to their state address at runtime.
-    if entity_type in ("numbers", "selects") and not write_address:
+    # These channels write to their state register when no command is set.
+    if not write_address and (
+        entity_type in ("numbers", "selects")
+        or (entity_type == "lights" and channel == "brightness")
+    ):
         write_address = read_address
     contexts = []
     if read_address:

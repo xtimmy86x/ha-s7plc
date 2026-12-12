@@ -2,7 +2,7 @@
 
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 
-import { createEntry, createPanel, installPanel } from "./panel-fixture.js";
+import { createEntry, createPanel, getTranslations, installPanel } from "./panel-fixture.js";
 
 beforeAll(() => {
   globalThis.requestAnimationFrame = (callback) => callback();
@@ -16,6 +16,33 @@ afterEach(() => {
 });
 
 describe("entity views and actions", () => {
+  test.each(["tabs", "sections"])("shows the configured light type independently of live state in %s", view => {
+    const entry = createEntry();
+    const dimmer = { brightness_state_address: "DB1,B1" };
+    const rgb = { ...dimmer, red_command_address: "DB1,B2", green_command_address: "DB1,B3", blue_command_address: "DB1,B4" };
+    entry.entities.lights = [
+      { state_address: "DB13,X4.2", command_address: "DB13,X4.1", sync_state: true },
+      { state_address: "DB1,X0.0", ...dimmer },
+      { state_address: "DB1,X0.1", ...rgb },
+      { state_address: "DB1,X0.2", ...rgb, white_command_address: "DB1,B5", color_scale: 255 },
+    ];
+    entry.entity_ids.lights = ["light.relay"];
+    const panel = createPanel(entry);
+    panel.type = "lights";
+    panel._viewMode = view;
+    panel.panelTranslations = getTranslations("it");
+    panel._hass.states["light.relay"] = { state: "off", attributes: {} };
+    panel.render();
+
+    const badges = [...panel.querySelectorAll(".light-type-badge")];
+    expect(badges.map(badge => badge.textContent)).toEqual(["On/Off", "Dimmerata", "RGB", "RGBW"]);
+    const relay = badges[0].closest("article");
+    expect(relay.querySelector(".chip-flag").textContent).toContain("Sync State");
+    expect(relay.querySelector(".state-badge").textContent).toBe("off");
+    expect(badges[3].title).toBe("Tipo di luce: RGBW");
+    expect(badges[3].parentElement.querySelector(".chip-overflow").textContent).toBe("+3");
+  });
+
   test("keeps sparse cards in the shared leading-details-side structure", () => {
     const entry = createEntry();
     entry.entities.sensors = [{
