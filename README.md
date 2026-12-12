@@ -52,13 +52,13 @@ Take our short voluntary survey and help us understand which PLC models and firm
 ## Features
 
 - ⚡ **Direct PLC communication** over S7 protocol via `pys7`
-- 🧩 **Multiple entity types**: `light`, `dimmer light`, `switch`, `cover`, `button`, `binary_sensor`, `sensor`, `number`, `select`, `text`, `climate`, and Entity Sync
+- 🧩 **Multiple entity types**: `light`, `dimmer light`, `switch`, `cover`, `button`, `binary_sensor`, `sensor`, `number`, `select`, `text`, `time`, `climate`, and Entity Sync
 - 🔌 **Dual connection modes**: Rack/Slot or TSAP addressing
 - 🧮 **Value multipliers**: Scale raw PLC values before Home Assistant sees them
 - 🪶 **Lightweight**: Minimal overhead, no broker/services required
 - 🛠️ **Full UI configuration**: Set up and manage entirely from Home Assistant's UI
 - 🖥️ **Native side panel**: Manage every PLC entity from the Home Assistant sidebar with visual and YAML editors, live states, and validation
-- 🕒 **Schedule dashboard card**: Edit BCD WORD or HHMM on/off times with a visual card editor, automatically loaded with the integration ([guide](docs/schedule-card.md))
+- 🕒 **Schedule dashboard card**: Edit native Time, BCD WORD or HHMM on/off times with a visual card editor, automatically loaded with the integration ([guide](docs/schedule-card.md))
 - 🔍 **Optional auto-discovery**: Pre-populates PLCs found on your local network
 - 📄 **S7 STRING support** for text sensors
 - 🔄 **State synchronization**: Bidirectional sync for switches and lights with physical controls
@@ -97,7 +97,7 @@ glance. See the **[Side Panel Guide](docs/sidepanel.md)**.
 - **Home Assistant** installation
 - **Siemens S7 PLC** (S7-1200/1500/300/400) or **Logo! controller** (Logo! 8 / 0BA8 and newer; Logo! 0BA7 and older via TSAP) reachable over ISO-on-TCP (port 102)
 - Network connectivity between Home Assistant and PLC
-- **pyS7 3.1.2**, installed automatically by Home Assistant
+- **pyS7 3.2.0**, installed automatically by Home Assistant
 
 > ℹ️ For S7-1200/1500: Ensure data blocks have **Optimized block access disabled** if using absolute addressing.
 > ℹ️ For Logo! 8 (0BA8+): use Rack/Slot connection (`rack: 0`, `slot: 2`). For Logo! 0BA7 and older: use TSAP connection (see [addressing docs](docs/addressing.md#logo-0ba7-and-older-legacy)).
@@ -171,7 +171,7 @@ Comprehensive documentation is available in the [`docs/`](docs/) directory:
 | Topic | Description |
 |-------|-------------|
 | [Connection Types](docs/configuration.md#connection-types) | Rack/Slot vs TSAP addressing |
-| [Entity Types](docs/configuration.md#entity-type-details) | Switch, Light, Dimmer Light, Cover, Sensor, Number, Climate, Entity Sync |
+| [Entity Types](docs/configuration.md#entity-type-details) | Switch, Light, Dimmer Light, Cover, Sensor, Number, Time, Climate, Entity Sync |
 | [S7 PLC Side Panel](docs/sidepanel.md) | Visual/YAML editing, validation, live status, and multi-PLC selection |
 | [Value Conversions](docs/value-conversions.md) | Read/write scaling, clamping, and custom expressions |
 | [State Sync](docs/advanced-features.md#state-synchronization) | Bidirectional synchronization for physical controls |
@@ -196,6 +196,7 @@ Comprehensive documentation is available in the [`docs/`](docs/) directory:
 | **Button** | ❌ | ✅ | Pulse output with configurable duration (0.1-60s, supports decimals) |
 | **Number** | ✅ | ✅ | Min/max/step, separate read/write addresses |
 | **Select** | ✅ | ✅ | Map numeric PLC values to named options (modes, fan speeds, etc.) |
+| **[Time](docs/configuration.md#time)** | ✅ | ✅ | Siemens TIME_OF_DAY (TOD) or LOGO! BCD WORD |
 | **Text** | ✅ | ✅ | STRING/WSTRING support, pattern validation, auto-sized limits |
 | **Climate** | ✅ | ✅ | Direct control or setpoint mode, HVAC status feedback |
 | **Entity Sync** | ❌ | ✅ | Monitor any HA entity, write to PLC on change |
@@ -248,7 +249,7 @@ A: No. Direct S7 protocol communication to PLC.
 A: Any Siemens device with ISO-on-TCP (port 102) support: S7-1200, S7-1500, S7-300, S7-400, Logo! 8 (0BA8+) via Rack/Slot, and Logo! 0BA7/0BA6/0BA5 via TSAP.
 
 **Q: Can I write values to the PLC?**  
-A: Yes. `switch`, `light`, `dimmer light`, `cover`, `button`, `number`, `select`, `text`, `climate`, and Entity Sync all support writes.
+A: Yes. `switch`, `light`, `dimmer light`, `cover`, `button`, `number`, `select`, `text`, `time`, `climate`, and Entity Sync all support writes.
 
 **Q: Do I need to know PLC programming?**  
 A: Basic knowledge helps. You need to know your data block structure and addresses.

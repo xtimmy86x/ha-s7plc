@@ -1,7 +1,7 @@
 # Schedule dashboard card
 
-**S7 PLC — Schedule** edits on/off times stored in raw BCD WORD or converted
-HHMM entities. Each row contains a name, an on time and an off time, with
+**S7 PLC — Schedule** edits on/off times stored in native Time, raw BCD WORD or
+converted HHMM entities. Each row contains a name, an on time and an off time, with
 separate hour and minute fields. The number of rows is configurable; it is not
 limited to twelve.
 
@@ -13,7 +13,7 @@ continues to execute the schedule, including when the dashboard is closed.
 1. Install this version of ha-s7plc and restart Home Assistant.
 2. Refresh the browser or reload the Companion app frontend.
 3. Edit your dashboard, choose **Add card**, and search for **S7 PLC — Schedule**.
-4. Add slots and select the on/off number entity for each. Names, order, entity-value display, daily timeline and confirmation timeout
+4. Add slots and select the on/off time or number entity for each. Names, order, entity-value display, daily timeline and confirmation timeout
    are configurable.
 
 The integration automatically serves the module and registers it in Lovelace's
@@ -47,7 +47,7 @@ selections remain visible with a warning so they can be corrected.
 
 When Home Assistant's entity/device registries identify S7 PLC devices, a
 **Filter by PLC** field narrows the available choices. **All entities** includes
-other compatible numbers and helpers. Filtering does not clear selections from
+other compatible times, numbers and helpers. Filtering does not clear selections from
 another PLC and is not saved in the card configuration.
 
 If Home Assistant's picker cannot be loaded, the editor provides a search field
@@ -80,7 +80,7 @@ any rows.
 
 Searches and PLC filters do not discard selections; **Clear selection** clears
 one side. Changing selections sorts that side by entity ID again, so adjust
-the preview order after completing selection. Mixed S7 BCD/HHMM numbers are
+the preview order after completing selection. Native times and mixed S7 BCD/HHMM numbers are
 recognized automatically in both lists and in the preview.
 
 The wizard's selections, searches and preview remain local to the editor.
@@ -89,7 +89,7 @@ sends PLC commands and does not copy time values between entities.
 
 ## Entity value format
 
-Raw BCD and converted HHMM entities can share one card, including the on/off
+Native times, raw BCD and converted HHMM entities can share one card, including the on/off
 fields of the same slot. The card, individual entity pickers and bulk wizard
 all detect S7 formats automatically from entity attributes. There are no
 card-wide or per-field format selectors.
@@ -123,6 +123,18 @@ editing the card but does not offer format controls or generate new settings.
 Without metadata or an existing format setting, external HHMM cannot be inferred
 reliably from the state alone.
 
+### Native Time
+
+Select a `time.*` entity for either end of a slot. The card reads the Home
+Assistant time directly and uses `time.set_value` to save. Siemens TOD and
+LOGO! BCD packing are handled by the integration. Weekday masks still require
+a numeric entity.
+
+Editing or copying hours and minutes preserves the **destination** seconds.
+For example, changing 08:15:30 to 09:00 sends `09:00:30`. A time with nonzero
+fractional seconds is read-only in the card because the Home Assistant service
+accepts time strings only to whole seconds.
+
 ### Raw BCD WORD (`bcd`)
 
 Use `number` entities that expose the **raw decimal WORD**, without any value
@@ -145,7 +157,7 @@ are invalid, even though they fall within the numeric limits.
 
 ### Compatibility and validation
 
-Both formats support separate read and command addresses when both are scalar
+Both numeric formats support separate read and command addresses when both are scalar
 WORD channels. S7 numbers expose `s7_raw_word` for unconverted writable WORDs;
 LOGO clock numbers additionally expose `s7_time_format: hhmm`. The card uses
 these attributes to recognize the format and reject other conversions,
@@ -194,7 +206,7 @@ within the focused field position the cursor normally. Incoming HA updates
 preserve the current input and selection while editing.
 
 Changes remain local until **Save changes** is pressed. Only edited times are
-sent, through `number.set_value` or `input_number.set_value`. **Cancel** discards
+sent, through `time.set_value`, `number.set_value` or `input_number.set_value`. **Cancel** discards
 unsaved edits and displays the latest HA states. Unsaved edits do not survive
 recreating the card or reloading the page.
 

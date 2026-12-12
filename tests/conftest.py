@@ -918,6 +918,12 @@ sys.modules["homeassistant.components.text"] = text
 components.text = text
 
 
+time_component = ModuleType("homeassistant.components.time")
+time_component.TimeEntity = type("TimeEntity", (), {})
+sys.modules["homeassistant.components.time"] = time_component
+components.time = time_component
+
+
 class SelectEntity:  # pragma: no cover - simple stub
     """Minimal SelectEntity stub."""
 
@@ -1264,6 +1270,9 @@ class DummyCoordinator:
 
     def set_default_write_result(self, value: bool) -> None:
         self._default_write_result = value
+
+    def require_connection_for_writes(self):
+        self._connect_without_reads = True
 
     async def async_request_refresh(self):
         """Track async_request_refresh calls."""

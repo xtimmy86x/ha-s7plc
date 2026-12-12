@@ -278,7 +278,8 @@
       "open_project_github": "Otevřít ha-s7plc na GitHubu",
       "settings": "Nastavení",
       "select_plc": "Vybrat PLC",
-      "automatic_option": "Automaticky"
+      "automatic_option": "Automaticky",
+      "address_example_clock": "např. DB1,TOD0"
     },
     "sections": {
       "plc_connection": {
@@ -1060,7 +1061,7 @@
           },
           "address": {
             "label": "Adresa PLC",
-            "description": "Adresa v PLC, kam se má hodnota zapisovat (např. DB1,D0, DB2,W4)."
+            "description": "Adresa v PLC, kam se má hodnota zapisovat (např. DB1,D0, DB2,W4). Pro TOD (DB1,TOD0) vyberte zdroj s časem, například 06:30:00."
           },
           "invert_state": {
             "label": "Invertovat stav",
@@ -1094,6 +1095,21 @@
           "alarms": {
             "label": "Descriptions and exclusions",
             "description": "Bits without a row are included and displayed by address. Disable a row to exclude its bit."
+          }
+        }
+      },
+      "times": {
+        "label": "Časy",
+        "singular": "Čas",
+        "add": "Přidat čas",
+        "fields": {
+          "address": {
+            "label": "Stavová adresa",
+            "description": "TOD v datovém bloku Siemens (DB1,TOD0) nebo LOGO! WORD v BCD (VW4, hodiny a minuty)."
+          },
+          "command_address": {
+            "label": "Příkazová adresa",
+            "description": "Volitelná adresa stejného typu. Pokud je prázdná, zapisuje se na stavovou adresu."
           }
         }
       }
@@ -1373,7 +1389,11 @@
       "invalid_light_color_address": "Pro zapnutí použijte adresy BIT a pro jas a barvu číselné registry. Registry příkazů musí být zapisovatelné a podporovat zvolený rozsah.",
       "brightness_expressions_required": "Zadejte výrazy pro čtení i zápis jasu.",
       "invalid_light_brightness_range": "Pro jas typu SINT nastavte převod do rozsahu −128 až 127, například stupnici 0–100, nebo pro rozsah 0–255 použijte BYTE.",
-      "overlapping_light_color_addresses": "Použijte samostatné registry pro jas a jednotlivé barvy, oddělené od bitů zapnutí a dostupnosti. Příkaz a zpětná vazba stejného kanálu mohou používat stejný registr, ale nesmí se částečně překrývat."
+      "overlapping_light_color_addresses": "Použijte samostatné registry pro jas a jednotlivé barvy, oddělené od bitů zapnutí a dostupnosti. Příkaz a zpětná vazba stejného kanálu mohou používat stejný registr, ale nesmí se částečně překrývat.",
+      "time_requires_clock": "Vyberte TOD nebo WORD s časem LOGO! v BCD.",
+      "overlapping_time_addresses": "Použijte stejný registr času nebo dva registry, které se nepřekrývají.",
+      "time_command_mismatch": "Stavová a příkazová adresa musí mít stejný formát času.",
+      "tod_unsupported_for_entity": "TOD lze použít pouze pro čas a synchronizaci entit."
     },
     "editor": {
       "configuration_yaml": "Pokročilý YAML",

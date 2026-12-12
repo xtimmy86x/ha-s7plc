@@ -376,6 +376,7 @@ def test_complete_configuration_yaml_round_trip() -> None:
     options = {
         "sensors": [{"address": "DB1,REAL0", "name": "Temperature", "uid": "one"}],
         "switches": [{"state_address": "DB1,X4.0", "uid": "two"}],
+        "times": [{"address": "DB1,TOD8", "uid": "three"}],
         "unrelated_option": True,
     }
 
@@ -385,6 +386,7 @@ def test_complete_configuration_yaml_round_trip() -> None:
 
     assert saved["sensors"][0]["uid"] == "one"
     assert saved["switches"][0]["uid"] == "two"
+    assert saved["times"] == options["times"]
     assert saved["unrelated_option"] is True
     assert saved["covers"] == []
 
@@ -1305,6 +1307,7 @@ def test_panel_translations_use_supported_config_panel_namespace() -> None:
         "numbers",
         "selects",
         "texts",
+        "times",
         "climates",
         "entity_sync",
     }

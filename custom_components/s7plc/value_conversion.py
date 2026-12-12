@@ -303,7 +303,7 @@ def evaluate_expression(expression: str, value: Any) -> float:
     return _finite(visit(tree), "expression result")
 
 
-def _logo_time(value: Any) -> int:
+def encode_logo_time(value: Any) -> int:
     """Pack a numeric HHMM or an Entity Sync clock string into a BCD WORD."""
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         number = _finite(value, "LOGO! time HHMM")
@@ -332,7 +332,7 @@ def _logo_time(value: Any) -> int:
     )
 
 
-def _logo_time_from_plc(value: Any) -> int:
+def decode_logo_time(value: Any) -> int:
     """Decode a valid BCD clock WORD to the numeric HHMM shown by a Number."""
     number = _finite(value, "LOGO! time BCD")
     if isinstance(value, bool) or not number.is_integer() or not 0 <= number <= 0xFFFF:
@@ -423,7 +423,7 @@ def convert_from_plc(
         validate_value_conversion(config, context)
         kind = config["type"]
         if kind == "logo_time_bcd":
-            return _logo_time_from_plc(value)
+            return decode_logo_time(value)
         if kind == "enum_map":
             mappings = normalize_enum_mappings(config["mappings"], context.data_type)
             return convert_enum_from_plc(
@@ -463,7 +463,7 @@ def convert_to_plc(
         if kind == "enum_map":
             raise ValueConversionError("enum_map is read-only and cannot write to PLC")
         if kind == "logo_time_bcd":
-            return _logo_time(value)
+            return encode_logo_time(value)
         number = _finite(value)
         if kind == "multiplier":
             result = number / _finite(config["factor"], "factor")

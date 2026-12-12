@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import time, timedelta
 from typing import Any
 
 from homeassistant.helpers.restore_state import ExtraStoredData
@@ -35,6 +35,8 @@ def encode_values(values: dict[str, Any]) -> dict[str, Any]:
     for topic, value in values.items():
         if topic.startswith("alarm_group:") and _is_byte_array(value):
             result[topic] = {"byte_array": list(value)}
+        elif isinstance(value, time):
+            result[topic] = {"time_of_day": value.isoformat()}
         elif isinstance(value, timedelta):
             result[topic] = {"timedelta_seconds": value.total_seconds()}
         elif (
@@ -59,6 +61,18 @@ def decode_values(values: Any) -> dict[str, Any]:
                 value.get("byte_array")
             ):
                 result[topic] = value["byte_array"]
+                continue
+            if isinstance(clock := value.get("time_of_day"), str):
+                try:
+                    parsed = time.fromisoformat(clock)
+                except ValueError:
+                    continue
+                if (
+                    parsed.tzinfo is None
+                    and not parsed.microsecond % 1000
+                    and parsed.isoformat() == clock
+                ):
+                    result[topic] = parsed
                 continue
             seconds = value.get("timedelta_seconds")
             if isinstance(seconds, (int, float)) and not isinstance(seconds, bool):

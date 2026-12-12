@@ -145,7 +145,7 @@ describe("entity editor", () => {
   test("places one availability address in every entity HA section", () => {
     const types = [
       "sensors", "binary_sensors", "switches", "covers", "lights", "buttons",
-      "numbers", "selects", "texts", "climates", "entity_sync",
+      "numbers", "selects", "texts", "times", "climates", "entity_sync",
     ];
 
     for (const type of types) {

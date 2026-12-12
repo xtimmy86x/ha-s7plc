@@ -278,7 +278,8 @@
       "open_project_github": "Apri ha-s7plc su GitHub",
       "settings": "Impostazioni",
       "select_plc": "Seleziona PLC",
-      "automatic_option": "Automatico"
+      "automatic_option": "Automatico",
+      "address_example_clock": "es. DB1,TOD0"
     },
     "sections": {
       "plc_connection": {
@@ -1060,7 +1061,7 @@
           },
           "address": {
             "label": "Indirizzo PLC",
-            "description": "Indirizzo PLC dove scrivere il valore (es. DB1,D0, DB2,W4)."
+            "description": "Indirizzo PLC dove scrivere il valore (es. DB1,D0, DB2,W4). Per TOD (DB1,TOD0) scegli una sorgente che fornisca un orario come 06:30:00."
           },
           "invert_state": {
             "label": "Inverti stato",
@@ -1094,6 +1095,21 @@
           "alarms": {
             "label": "Descrizioni ed esclusioni",
             "description": "I bit senza una riga sono inclusi e mostrati con il loro indirizzo. Disabilita una riga per escludere il bit."
+          }
+        }
+      },
+      "times": {
+        "label": "Orari",
+        "singular": "Orario",
+        "add": "Aggiungi orario",
+        "fields": {
+          "address": {
+            "label": "Indirizzo stato",
+            "description": "TOD in un DB Siemens (DB1,TOD0) o WORD BCD di LOGO! (VW4, ore e minuti)."
+          },
+          "command_address": {
+            "label": "Indirizzo comando",
+            "description": "Indirizzo facoltativo dello stesso tipo. Se vuoto, la scrittura avviene sull’indirizzo di stato."
           }
         }
       }
@@ -1373,7 +1389,11 @@
       "invalid_light_color_address": "Usa indirizzi BIT per l’accensione e registri numerici per luminosità e colore. I registri di comando devono essere scrivibili e supportare l’intervallo scelto.",
       "brightness_expressions_required": "Inserisci entrambe le espressioni di lettura e scrittura della luminosità.",
       "invalid_light_brightness_range": "Per la luminosità su SINT imposta una conversione tra −128 e 127, ad esempio una scala 0–100, oppure usa BYTE per 0–255.",
-      "overlapping_light_color_addresses": "Usa registri distinti per luminosità e colori, separati dai bit di accensione e disponibilità. Il comando e lo stato dello stesso canale possono usare lo stesso registro, ma non sovrapporsi parzialmente."
+      "overlapping_light_color_addresses": "Usa registri distinti per luminosità e colori, separati dai bit di accensione e disponibilità. Il comando e lo stato dello stesso canale possono usare lo stesso registro, ma non sovrapporsi parzialmente.",
+      "time_requires_clock": "Seleziona un TOD o una WORD con un orario LOGO! in BCD.",
+      "overlapping_time_addresses": "Usa lo stesso registro orario o due registri che non si sovrappongono.",
+      "time_command_mismatch": "Gli indirizzi di stato e comando devono usare lo stesso formato orario.",
+      "tod_unsupported_for_entity": "Usa TOD solo con Orario o Sincronizzazione entità."
     },
     "editor": {
       "configuration_yaml": "YAML avanzato",

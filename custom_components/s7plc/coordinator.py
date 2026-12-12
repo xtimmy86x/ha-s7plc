@@ -24,7 +24,7 @@ from .plc.connection_manager import S7ConnectionManager
 from .plc.payload import prepare_payload
 from .plc.plans import StringPlan, TagPlan, build_plans
 from .plc.read_executor import S7ReadError, S7ReadExecutor, is_string_decode_error
-from .write_manager import S7WriteManager
+from .write_manager import S7WriteManager, WriteValue
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -257,6 +257,10 @@ class S7Coordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
             self._last_health_ok = False
             self.async_set_updated_data(dict(self._data_cache))
+
+    def require_connection_for_writes(self) -> None:
+        """Keep write-only entries connected even without any polling topics."""
+        self._connect_without_reads = True
 
     def is_connected(self) -> bool:
         """Check if the PLC connection is active."""
@@ -870,9 +874,7 @@ class S7Coordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._tag_cache[address] = tag
         return tag
 
-    async def write_batched(
-        self, address: str, value: bool | int | float | str | timedelta
-    ) -> None:
+    async def write_batched(self, address: str, value: WriteValue) -> None:
         """Write value to PLC with optional automatic batching.
 
         If batching is enabled, writes are accumulated in a buffer and executed
@@ -886,7 +888,7 @@ class S7Coordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         Args:
             address: PLC address (e.g., 'DB1.DBX0.0', 'DB1.DBW10')
-            value: Value to write (bool, int, float, or str)
+            value: Typed PLC value to write
 
         Example:
             >>> await coordinator.write_batched('DB1.DBX0.0', True)
@@ -990,9 +992,7 @@ class S7Coordinator(DataUpdateCoordinator[dict[str, Any]]):
                     f"Unexpected error reading {address}: {err}"
                 ) from err
 
-    async def write(
-        self, address: str, value: bool | int | float | str | timedelta
-    ) -> bool:
+    async def write(self, address: str, value: WriteValue) -> bool:
         """Write value to PLC with automatic type handling.
 
         Automatically determines the appropriate conversion based on the PLC
@@ -1000,7 +1000,7 @@ class S7Coordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         Args:
             address: PLC address (e.g., 'DB1.DBX0.0', 'DB1.DBW10', 'DB1.S0.50')
-            value: Value to write (bool, int, float, or str)
+            value: Typed PLC value to write
 
         Returns:
             True if write was successful, False otherwise
@@ -1015,7 +1015,7 @@ class S7Coordinator(DataUpdateCoordinator[dict[str, Any]]):
             return await self._write_with_retry(address, tag, payload)
 
     async def write_multi(
-        self, writes: list[tuple[str, bool | int | float | str | timedelta]]
+        self, writes: list[tuple[str, WriteValue]]
     ) -> dict[str, bool]:
         """Write multiple values to PLC in a single batch operation.
 

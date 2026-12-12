@@ -278,7 +278,8 @@
       "open_project_github": "Otwórz ha-s7plc w serwisie GitHub",
       "settings": "Ustawienia",
       "select_plc": "Wybierz PLC",
-      "automatic_option": "Automatycznie"
+      "automatic_option": "Automatycznie",
+      "address_example_clock": "np. DB1,TOD0"
     },
     "sections": {
       "plc_connection": {
@@ -1060,7 +1061,7 @@
           },
           "address": {
             "label": "Adres zapisu",
-            "description": "Adres zapisu (np. DB1,D0, DB2,W4)."
+            "description": "Adres zapisu (np. DB1,D0, DB2,W4). Dla TOD (DB1,TOD0) wybierz źródło z godziną, np. 06:30:00."
           },
           "invert_state": {
             "label": "Odwróć stan",
@@ -1094,6 +1095,21 @@
           "alarms": {
             "label": "Descriptions and exclusions",
             "description": "Bits without a row are included and displayed by address. Disable a row to exclude its bit."
+          }
+        }
+      },
+      "times": {
+        "label": "Godziny",
+        "singular": "Godzina",
+        "add": "Dodaj godzinę",
+        "fields": {
+          "address": {
+            "label": "Adres odczytu",
+            "description": "TOD w bloku danych Siemens (DB1,TOD0) lub WORD w formacie BCD LOGO! (VW4, godziny i minuty)."
+          },
+          "command_address": {
+            "label": "Adres zapisu",
+            "description": "Opcjonalny adres tego samego typu. Pozostaw puste, aby zapisywać pod adresem stanu."
           }
         }
       }
@@ -1373,7 +1389,11 @@
       "invalid_light_color_address": "Użyj adresów BIT do zasilania i rejestrów liczbowych do jasności i koloru. Rejestry poleceń muszą umożliwiać zapis i obsługiwać wybrany zakres.",
       "brightness_expressions_required": "Wprowadź oba wyrażenia do odczytu i zapisu jasności.",
       "invalid_light_brightness_range": "Dla jasności typu SINT ustaw przeliczenie w zakresie od −128 do 127, na przykład skalę 0–100, lub użyj BYTE dla zakresu 0–255.",
-      "overlapping_light_color_addresses": "Użyj oddzielnych rejestrów jasności i kolorów, niezależnych od bitów zasilania i dostępności. Polecenie i stan tego samego kanału mogą używać tego samego rejestru, ale nie mogą się częściowo pokrywać."
+      "overlapping_light_color_addresses": "Użyj oddzielnych rejestrów jasności i kolorów, niezależnych od bitów zasilania i dostępności. Polecenie i stan tego samego kanału mogą używać tego samego rejestru, ale nie mogą się częściowo pokrywać.",
+      "time_requires_clock": "Wybierz TOD lub WORD z godziną LOGO! w formacie BCD.",
+      "overlapping_time_addresses": "Użyj tego samego rejestru czasu lub dwóch rejestrów, które się nie nakładają.",
+      "time_command_mismatch": "Adresy stanu i polecenia muszą mieć ten sam format czasu.",
+      "tod_unsupported_for_entity": "TOD jest dostępny tylko dla godzin i synchronizacji encji."
     },
     "editor": {
       "configuration_yaml": "Konfiguracja YAML",

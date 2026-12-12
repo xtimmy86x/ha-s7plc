@@ -329,7 +329,7 @@ test("native picker contract rejects stale duplicate choices and retains missing
     {on_entity: "number.missing", off_entity: "number.off_1"},
   ]);
   const pickers = editor.shadowRoot.querySelectorAll('ha-entity-picker:not([data-field="days_entity"])');
-  expect(pickers[0].includeDomains).toEqual(["number", "input_number"]);
+  expect(pickers[0].includeDomains).toEqual(["number", "input_number", "time"]);
   expect(pickers[0].includeEntities).toEqual(["number.on_0", "number.on_1"]);
   expect(pickers[0].allowCustomEntity).toBe(false);
   expect(pickers[0].entityFilter({entity_id: "number.off_1"})).toBe(false);
@@ -648,4 +648,60 @@ test("bulk Apply rechecks missing, incompatible and newly assigned entities with
   expect(editor.shadowRoot.querySelector(".bulk-apply").disabled).toBe(true);
   expect(editor._config.rows).toEqual([{on_entity: "number.on_1"}]);
   expect(hass.callService).not.toHaveBeenCalled();
+});
+
+function nativePair(raw = "06:20:17") {
+  const card = new Card();
+  const hass = {language: "en", states: {
+    "time.start": {state: raw, attributes: {s7_time_format: "tod"}},
+    "number.stop": {state: "1800", attributes: {s7_time_format: "hhmm"}},
+  }};
+  hass.callService = vi.fn(async (_domain, _service, data) => {
+    hass.states[data.entity_id].state = String(data.time ?? data.value);
+    card.hass = {...hass};
+  });
+  card.setConfig({rows: [{on_entity: "time.start", off_entity: "number.stop"}], show_timeline: true});
+  card.hass = hass;
+  document.body.append(card);
+  return {card, hass};
+}
+
+test("mixed clocks use time.set_value with seconds and number.set_value with HHMM", async () => {
+  const {card, hass} = nativePair();
+  const inputs = fields(card);
+  expect(inputs.map(i => i.value)).toEqual(["06", "20", "18", "00"]);
+  edit(inputs[0], "00"); edit(inputs[1], "00"); edit(inputs[2], "19");
+  await clickSave(card);
+  expect(hass.callService.mock.calls).toEqual([
+    ["time", "set_value", {entity_id: "time.start", time: "00:00:17"}],
+    ["number", "set_value", {entity_id: "number.stop", value: 1900}],
+  ]);
+  expect(card._cells.every(c => !c.draft && !c.pending)).toBe(true);
+});
+
+test("do not silently discard native fractions or overwrite external changes", async () => {
+  const {card, hass} = nativePair("06:30:00.250000");
+  expect(fields(card)[0].disabled).toBe(true);
+  expect(card._cells[0].note.textContent).toContain("whole seconds");
+  hass.states["time.start"].state = "06:30:00";
+  card.hass = {...hass};
+  edit(fields(card)[1], "45");
+  hass.states["time.start"].state = "06:30:15";
+  card.hass = {...hass};
+  await card._saveChanges();
+  expect(hass.callService).not.toHaveBeenCalled();
+  expect(card._cells[0].note.textContent).toContain("Value changed");
+});
+
+test("native times are available for bulk and single clocks but never days", () => {
+  mockNativePicker();
+  const {hass} = nativePair();
+  hass.states["time.logo"] = {state: "00:00:00", attributes: {s7_time_format: "logo_bcd"}};
+  const {editor} = setupEditor(hass, [{on_entity: "time.start", off_entity: "number.stop"}]);
+  const pickers = editor.shadowRoot.querySelectorAll("ha-entity-picker");
+  expect(pickers[0].includeEntities).toContain("time.logo");
+  expect(pickers[2].includeDomains).not.toContain("time");
+  expect(pickers[2].includeEntities).not.toContain("time.logo");
+  expect(editor._bulkAvailable("time.logo")).toBe(true);
+  expect(() => new Card().setConfig({rows: [{days_entity: "time.logo"}]})).toThrow();
 });

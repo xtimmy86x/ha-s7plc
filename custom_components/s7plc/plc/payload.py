@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import time, timedelta
 
 from .address import DataType, S7Tag
 
 
 def prepare_payload(
     tag: S7Tag,
-    value: bool | int | float | str | timedelta,
+    value: bool | int | float | str | timedelta | time,
     address: str = "",
-) -> bool | int | float | str | timedelta:
+) -> bool | int | float | str | timedelta | time:
     """Validate and convert a Python value to the appropriate PLC payload.
 
     Args:
@@ -32,6 +32,17 @@ def prepare_payload(
                 f"got {type(value).__name__}"
             )
         return bool(value)
+
+    if tag.data_type == DataType.TOD:
+        if (
+            not isinstance(value, time)
+            or value.tzinfo is not None
+            or value.microsecond % 1000
+        ):
+            raise ValueError(
+                f"TOD address {address} requires local time to milliseconds"
+            )
+        return value
 
     if tag.data_type == getattr(DataType, "TIME", None):
         if not isinstance(value, timedelta):

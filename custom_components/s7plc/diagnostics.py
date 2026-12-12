@@ -25,6 +25,7 @@ from .const import (
     CONF_SLOT,
     CONF_SWITCHES,
     CONF_TEXTS,
+    CONF_TIMES,
 )
 
 TO_REDACT: frozenset[str] = frozenset(
@@ -120,6 +121,7 @@ async def async_get_config_entry_diagnostics(
                 CONF_NUMBERS: len(entry.options.get(CONF_NUMBERS, [])),
                 CONF_BUTTONS: len(entry.options.get(CONF_BUTTONS, [])),
                 CONF_TEXTS: len(entry.options.get(CONF_TEXTS, [])),
+                CONF_TIMES: len(entry.options.get(CONF_TIMES, [])),
                 CONF_CLIMATES: len(entry.options.get(CONF_CLIMATES, [])),
                 CONF_ENTITY_SYNC: len(entry.options.get(CONF_ENTITY_SYNC, [])),
             },

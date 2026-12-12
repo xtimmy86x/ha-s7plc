@@ -28,6 +28,7 @@ export const entityTypes = [
   "numbers",
   "selects",
   "texts",
+  "times",
   "climates",
   "entity_sync",
   "alarm_groups",
