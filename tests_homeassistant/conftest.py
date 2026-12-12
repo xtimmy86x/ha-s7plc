@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_SCAN_INTERVAL
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.s7plc.const import (
     CONF_ADDRESS,
@@ -14,11 +14,6 @@ from custom_components.s7plc.const import (
     CONF_UID,
     DOMAIN,
 )
-
-
-@pytest.fixture(autouse=True)
-def custom_integrations(enable_custom_integrations):
-    """Load the repository integration through HA's normal loader."""
 
 
 @pytest.fixture

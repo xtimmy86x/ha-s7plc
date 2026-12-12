@@ -167,8 +167,8 @@ and service dispatcher. Only the external pyS7 client is mocked; no PLC is neede
 The integration's frontend/HTTP dependencies and panel registration also run,
 but these tests do not verify browser rendering or PLC protocol behavior.
 
-Use a **separate Python 3.14 virtual environment**. The pinned test plugin selects
-Home Assistant 2026.9.1; the frontend version matches that HA release. Update the
+Use a **separate Python 3.14 virtual environment**. The official `pytest-homeassistant` package
+selects Home Assistant 2026.12.0. The frontend version matches that release. Update the
 plugin and frontend pins together when intentionally upgrading this test baseline.
 This baseline does not establish compatibility with older HA versions.
 

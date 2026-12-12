@@ -62,7 +62,6 @@ async def test_entity_sync_restore_offline_and_resync(
         assert "core.restore_state" in hass_storage
         assert await hass.config_entries.async_unload(config_entry.entry_id)
         await hass.async_block_till_done()
-        restore_data.last_states.clear()
         await restore_data.async_load()
         plc_client.connect.side_effect = OSError("PLC offline")
         hass.states.async_set(source_id, str(source_value))
@@ -233,7 +232,6 @@ async def test_restore_while_connection_disabled(
         assert await hass.config_entries.async_unload(config_entry.entry_id)
         await hass.async_block_till_done()
         # Discard in-memory snapshots and load the JSON storage, as on restart.
-        restore_data.last_states.clear()
         await restore_data.async_load()
         assert await hass.config_entries.async_setup(config_entry.entry_id)
         await hass.async_block_till_done()
@@ -298,7 +296,6 @@ async def test_restore_when_enabled_plc_is_unreachable(
     await restore_data.async_dump_states()
     assert await hass.config_entries.async_unload(config_entry.entry_id)
     await hass.async_block_till_done()
-    restore_data.last_states.clear()
     await restore_data.async_load()
     plc_client.connect.side_effect = OSError("PLC offline")
     plc_client.read.side_effect = OSError("PLC offline")

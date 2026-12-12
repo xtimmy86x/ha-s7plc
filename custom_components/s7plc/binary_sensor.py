@@ -191,7 +191,11 @@ class PlcConnectionBinarySensor(S7BaseEntity, BinarySensorEntity):
         super().__init__(
             coordinator, name=None, unique_id=unique_id, device_info=device_info
         )
-        self._plc_name = self._attr_device_info.get("name", "")
+        self._plc_name = (
+            device_info.get("name", "")
+            if isinstance(device_info, dict)
+            else device_info.name
+        )
 
     @property
     def translation_placeholders(self) -> dict[str, str]:
