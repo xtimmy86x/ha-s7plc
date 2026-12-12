@@ -1371,7 +1371,9 @@
       "light_color_commands_required": "Inserisci un indirizzo di comando per ogni canale colore selezionato.",
       "invalid_light_color_scale": "Scegli un valore massimo di 100 o 255 per il colore.",
       "invalid_light_color_address": "Usa indirizzi BIT per l’accensione e registri numerici per luminosità e colore. I registri di comando devono essere scrivibili e supportare l’intervallo scelto.",
-      "overlapping_light_color_addresses": "Accensione, luminosità e canali colore distinti devono usare aree di memoria separate."
+      "brightness_expressions_required": "Inserisci entrambe le espressioni di lettura e scrittura della luminosità.",
+      "invalid_light_brightness_range": "Per la luminosità su SINT imposta una conversione tra −128 e 127, ad esempio una scala 0–100, oppure usa BYTE per 0–255.",
+      "overlapping_light_color_addresses": "Usa registri distinti per luminosità e colori, separati dai bit di accensione e disponibilità. Il comando e lo stato dello stesso canale possono usare lo stesso registro, ma non sovrapporsi parzialmente."
     },
     "editor": {
       "configuration_yaml": "YAML avanzato",

@@ -123,3 +123,57 @@ async def test_rgbw_white_only_with_guarded_power(hass, config_entry, plc_client
     plc_client.write.assert_awaited_once_with(
         [parse_tag(a) for a in commands], [0, 0, 0, 255]
     )
+
+
+@pytest.mark.parametrize("conversion", ["expression", "missing_write", "raw_sint"])
+async def test_rgbw_shared_brightness_register(
+    hass, config_entry, plc_client, conversion
+):
+    """A bad persisted conversion must fail visibly before writing any channel."""
+    item = {
+        "uid": "shared-light",
+        "state_address": "DB1,X0.0",
+        "brightness_state_address": "DB1,SINT1",
+        "red_command_address": "DB1,B2",
+        "green_command_address": "DB1,B3",
+        "blue_command_address": "DB1,B4",
+        "white_command_address": "DB1,B5",
+    }
+    if conversion != "raw_sint":
+        item["value_conversions"] = {
+            "brightness": {
+                "type": "expression",
+                "read_expression": "value * 2.55",
+                "write_expression": (
+                    "value / 2.55" if conversion == "expression" else ""
+                ),
+            }
+        }
+    hass.config_entries.async_update_entry(
+        config_entry,
+        data={**config_entry.data, CONF_ENABLE_WRITE_BATCHING: False},
+        options={"lights": [item]},
+    )
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    await config_entry.runtime_data.coordinator.async_refresh()
+    entity_id = er.async_get(hass).async_get_entity_id("light", DOMAIN, "shared-light")
+    data = {"entity_id": entity_id, "brightness": 128, "rgbw_color": (1, 25, 30, 40)}
+    if conversion != "expression":
+        with pytest.raises(HomeAssistantError, match="brightness"):
+            await hass.services.async_call("light", "turn_on", data, blocking=True)
+        plc_client.write.assert_not_awaited()
+        return
+
+    await hass.services.async_call("light", "turn_on", data, blocking=True)
+    group, power = plc_client.write.await_args_list
+    assert group.args == (
+        [parse_tag(f"DB1,B{i}") for i in range(2, 6)] + [parse_tag("DB1,SINT1")],
+        [1, 25, 30, 40, 50],
+    )
+    assert power.args == ([parse_tag("DB1,X0.0")], [True])
+    plc_client.write.reset_mock()
+    await hass.services.async_call(
+        "light", "turn_off", {"entity_id": entity_id}, blocking=True
+    )
+    plc_client.write.assert_awaited_once_with([parse_tag("DB1,X0.0")], [False])

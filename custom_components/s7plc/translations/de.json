@@ -1371,7 +1371,9 @@
       "light_color_commands_required": "Für jeden ausgewählten Farbkanal eine Befehlsadresse angeben.",
       "invalid_light_color_scale": "Als Farbmaximum 100 oder 255 wählen.",
       "invalid_light_color_address": "Bit-Adressen zum Schalten und numerische Register für Helligkeit und Farbe verwenden. Befehlsregister müssen beschreibbar sein und den Wertebereich unterstützen.",
-      "overlapping_light_color_addresses": "Schalten, Helligkeit und einzelne Farbkanäle müssen getrennte Speicherbereiche verwenden."
+      "brightness_expressions_required": "Beide Ausdrücke zum Lesen und Schreiben der Helligkeit eingeben.",
+      "invalid_light_brightness_range": "Für die Helligkeit mit SINT eine Umrechnung im Bereich −128 bis 127 einstellen, etwa eine Skala von 0 bis 100, oder BYTE für 0 bis 255 verwenden.",
+      "overlapping_light_color_addresses": "Helligkeits- und Farbregister müssen voneinander und von den Bits für Schalten und Verfügbarkeit getrennt sein. Befehl und Rückmeldung eines Kanals dürfen dasselbe Register nutzen, sich aber nicht teilweise überschneiden."
     },
     "editor": {
       "configuration_yaml": "Erweitertes YAML",

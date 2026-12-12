@@ -154,7 +154,12 @@ from .plc.address import (
     is_time_data_type,
     parse_tag,
 )
-from .value_conversion import normalize_value_conversion
+from .value_conversion import (
+    ConversionContext,
+    ValueConversionError,
+    convert_to_plc,
+    normalize_value_conversion,
+)
 
 
 def _select_value_limits(tag) -> tuple[float, float] | None:
@@ -1535,7 +1540,7 @@ class EntityConfigBuilder:
         *,
         skip_idx: int | None = None,
     ) -> tuple[dict[str, Any] | None, dict[str, str]]:
-        """Build a light item from user input (supports both on/off and dimmer)."""
+        """Build an on/off, dimmable, RGB or RGBW light."""
         item, errors = self._build_boolean_command_item(
             user_input, option_key=CONF_LIGHTS, skip_idx=skip_idx
         )
@@ -1574,22 +1579,7 @@ class EntityConfigBuilder:
         scale = user_input.get(CONF_COLOR_SCALE, 255)
         if str(scale) not in {"100", "255"}:
             return "invalid_light_color_scale"
-        scale = int(scale)
-        item[CONF_COLOR_SCALE] = scale
-        # Each entry describes one logical channel and its effective outputs.
-        # A command may share its own feedback register.
-        channels = {
-            "power": (
-                item.get(CONF_STATE_ADDRESS),
-                item.get(CONF_COMMAND_ADDRESS) or item.get(CONF_STATE_ADDRESS),
-                item.get(CONF_OFF_COMMAND_ADDRESS),
-            ),
-            "brightness": (
-                item[CONF_BRIGHTNESS_STATE_ADDRESS],
-                item.get(CONF_BRIGHTNESS_COMMAND_ADDRESS)
-                or item[CONF_BRIGHTNESS_STATE_ADDRESS],
-            ),
-        }
+        item[CONF_COLOR_SCALE] = int(scale)
         for channel in LIGHT_COLOR_CHANNELS:
             command = f"{channel}_command_address"
             feedback = f"{channel}_state_address"
@@ -1605,7 +1595,43 @@ class EntityConfigBuilder:
                     if errors:
                         return errors["base"]
                     item[key] = address
-            channels[channel] = (item.get(feedback), item[command])
+        return None
+
+    @staticmethod
+    def _sint_brightness_fits(item: dict, *, writable: bool) -> bool:
+        """Check the dimmer endpoints with the same rounding used for PLC writes."""
+        conversion = normalize_value_conversion(item, "brightness")
+        if not conversion:
+            return False
+        # A separate feedback register can use an independent read expression.
+        if not writable and conversion["type"] == "expression":
+            return True
+        context = ConversionContext("brightness", DataType.SINT, "write")
+        try:
+            for level in (0, 255):
+                convert_to_plc(level, conversion, context)
+        except ValueConversionError:
+            return False
+        return True
+
+    def _light_register_error(self, item: dict) -> str | None:
+        """Check effective registers after conversions and availability are known."""
+        brightness = item[CONF_BRIGHTNESS_STATE_ADDRESS]
+        channels = {
+            "power": (
+                item.get(CONF_STATE_ADDRESS),
+                item.get(CONF_COMMAND_ADDRESS) or item.get(CONF_STATE_ADDRESS),
+                item.get(CONF_OFF_COMMAND_ADDRESS),
+            ),
+            "availability": (item.get(CONF_AVAILABILITY_ADDRESS),),
+            "brightness": (
+                brightness,
+                item.get(CONF_BRIGHTNESS_COMMAND_ADDRESS) or brightness,
+            ),
+        }
+        for channel in LIGHT_COLOR_CHANNELS:
+            if command := item.get(f"{channel}_command_address"):
+                channels[channel] = (item.get(f"{channel}_state_address"), command)
 
         numeric_types = (
             DataType.BYTE,
@@ -1620,26 +1646,34 @@ class EntityConfigBuilder:
         )
         occupied = {}
         for channel, (feedback, *commands) in channels.items():
-            allowed = (DataType.BIT,) if channel == "power" else numeric_types
+            is_bit = channel in ("power", "availability")
+            allowed = (DataType.BIT,) if is_bit else numeric_types
             for address in {feedback, *commands} - {None}:
                 tag = parse_tag(address)
-                if tag.data_type not in allowed or tag.length != 1:
+                if tag.length != 1:
                     return "invalid_light_color_address"
-                if (
-                    channel in LIGHT_COLOR_CHANNELS
-                    and tag.data_type == DataType.SINT
-                    and scale > 127
-                ):
-                    return "invalid_light_color_address"
-                if address in commands and tag.memory_area not in (
-                    MemoryArea.DB,
-                    MemoryArea.MERKER,
-                    MemoryArea.OUTPUT,
-                ):
-                    return "invalid_light_color_address"
+                if CONF_COLOR_SCALE in item:
+                    if tag.data_type not in allowed:
+                        return "invalid_light_color_address"
+                    if address in commands and tag.memory_area not in (
+                        MemoryArea.DB,
+                        MemoryArea.MERKER,
+                        MemoryArea.OUTPUT,
+                    ):
+                        return "invalid_light_color_address"
+                if tag.data_type == DataType.SINT:
+                    if channel in LIGHT_COLOR_CHANNELS and item[CONF_COLOR_SCALE] > 127:
+                        return "invalid_light_color_address"
+                    if channel == "brightness" and not self._sint_brightness_fits(
+                        item, writable=address in commands
+                    ):
+                        return "invalid_light_brightness_range"
+                # Bits may share a byte. A numeric command and its feedback
+                # may share only the exact same typed register, including aliases.
+                owner = "bits" if is_bit else (channel, tag)
                 for offset in range(tag.start, tag.start + tag.size()):
                     location = (tag.memory_area, tag.db_number, offset)
-                    if occupied.setdefault(location, channel) != channel:
+                    if occupied.setdefault(location, owner) != owner:
                         return "overlapping_light_color_addresses"
         return None
 
@@ -2340,9 +2374,7 @@ def build_entity_item(
     if conversions:
         from .value_conversion import (
             VALUE_CHANNEL_SPECS,
-            ValueConversionError,
             conversion_contexts,
-            normalize_value_conversion,
             validate_value_conversion,
         )
 
@@ -2404,4 +2436,7 @@ def build_entity_item(
             item.pop(CONF_AVAILABILITY_MODE, None)
         else:
             item[CONF_AVAILABILITY_MODE] = mode
+    if entity_type == CONF_LIGHTS and CONF_BRIGHTNESS_STATE_ADDRESS in item:
+        if error := builder._light_register_error(item):
+            return None, {"base": error}
     return item, {}

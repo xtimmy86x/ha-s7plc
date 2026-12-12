@@ -1371,7 +1371,9 @@
       "light_color_commands_required": "Zadejte adresu příkazu pro každý vybraný barevný kanál.",
       "invalid_light_color_scale": "Vyberte maximální hodnotu barvy 100 nebo 255.",
       "invalid_light_color_address": "Pro zapnutí použijte adresy BIT a pro jas a barvu číselné registry. Registry příkazů musí být zapisovatelné a podporovat zvolený rozsah.",
-      "overlapping_light_color_addresses": "Zapnutí, jas a jednotlivé barevné kanály musí používat oddělené oblasti paměti."
+      "brightness_expressions_required": "Zadejte výrazy pro čtení i zápis jasu.",
+      "invalid_light_brightness_range": "Pro jas typu SINT nastavte převod do rozsahu −128 až 127, například stupnici 0–100, nebo pro rozsah 0–255 použijte BYTE.",
+      "overlapping_light_color_addresses": "Použijte samostatné registry pro jas a jednotlivé barvy, oddělené od bitů zapnutí a dostupnosti. Příkaz a zpětná vazba stejného kanálu mohou používat stejný registr, ale nesmí se částečně překrývat."
     },
     "editor": {
       "configuration_yaml": "Pokročilý YAML",

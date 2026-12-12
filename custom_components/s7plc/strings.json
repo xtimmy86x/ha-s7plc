@@ -1365,7 +1365,9 @@
       "light_color_commands_required": "Enter a command address for every selected color channel.",
       "invalid_light_color_scale": "Choose a PLC color maximum of 100 or 255.",
       "invalid_light_color_address": "Use BIT addresses for power and numeric registers for brightness and color. Commands require writable registers with sufficient range.",
-      "overlapping_light_color_addresses": "Power, brightness and different color channels must use separate PLC memory."
+      "brightness_expressions_required": "Enter both the read and write expressions for brightness.",
+      "invalid_light_brightness_range": "For SINT brightness, configure a conversion within −128 to 127, such as a 0–100 scale, or use BYTE for 0–255.",
+      "overlapping_light_color_addresses": "Brightness and color registers must be separate from each other and from power and availability bits. A command and its feedback may use the same register, but cannot overlap partially."
     },
     "editor": {
       "configuration_yaml": "Advanced YAML",

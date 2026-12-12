@@ -42,3 +42,38 @@ test("creates RGBW, reopens it and removes unused fields when changing mode", ()
   mode("on_off");
   expect(save()).not.toHaveProperty("brightness_state_address");
 });
+
+test("edits both brightness expressions on one register and hides them for on/off", () => {
+  const entry = createEntry();
+  const light = {
+    uid: "shared", state_address: "DB1,X0.0", brightness_state_address: "DB1,B1",
+    red_command_address: "DB1,B2", green_command_address: "DB1,B3",
+    blue_command_address: "DB1,B4", white_command_address: "DB1,B5",
+  };
+  entry.entities.lights = [light];
+  const panel = createPanel(entry);
+  panel.openEditor(0, "lights");
+  const form = document.querySelector("ha-dialog form");
+  const row = form.querySelector('[data-value-conversion="brightness"]');
+  const mode = value => form.querySelector(`[name="light_mode"][value="${value}"]`).click();
+  const save = () => panel.formEntity(form, light, "lights");
+  const select = form.elements.vc_brightness_type;
+  select.value = "expression";
+  select.dispatchEvent(new Event("change", { bubbles: true }));
+  expect(row.dataset.direction).toBe("bidirectional_same");
+  expect(form.elements.vc_brightness_write_expression.closest("label").hidden).toBe(false);
+  form.elements.vc_brightness_read_expression.value = "value * 2.55";
+  expect(() => save()).toThrow();
+  form.elements.vc_brightness_write_expression.value = "value / 2.55";
+  const saved = save();
+  expect(saved).not.toHaveProperty("brightness_command_address");
+  expect(saved.value_conversions.brightness).toEqual({
+    type: "expression", read_expression: "value * 2.55", write_expression: "value / 2.55",
+  });
+  mode("on_off");
+  expect(panel.isConditionalFieldVisible(row, form)).toBe(false);
+  expect(save()).not.toHaveProperty("value_conversions");
+  mode("dimmable");
+  expect(panel.isConditionalFieldVisible(row, form)).toBe(true);
+  expect(save().value_conversions).toEqual(saved.value_conversions);
+});

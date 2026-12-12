@@ -31,6 +31,7 @@ from .const import (
 )
 from .entity import S7BoolSyncEntity, async_configure_entity_availability
 from .helpers import default_entity_name, get_coordinator_and_device_info
+from .plc.address import get_numeric_limits
 from .value_conversion import (
     ConversionContext,
     ValueConversionError,
@@ -280,7 +281,14 @@ class S7Light(S7BoolSyncEntity, LightEntity):
             ha_brightness
         ):
             raise ValueConversionError("brightness must be a finite numeric value")
-        return round(ha_brightness)
+        level = round(ha_brightness)
+        # Older configurations can have an unscaled signed byte. Reject an
+        # overflow before sending any of the associated color or power writes.
+        if self._brightness_write_context:
+            limits = get_numeric_limits(self._brightness_write_context.data_type)
+            if limits and not limits[0] <= level <= limits[1]:
+                raise ValueConversionError(f"{level} is outside PLC limits {limits}")
+        return level
 
     @property
     def brightness(self) -> int | None:
@@ -334,12 +342,9 @@ class S7Light(S7BoolSyncEntity, LightEntity):
             try:
                 plc_value = self._ha_to_plc_brightness(kwargs["brightness"])
             except (ValueConversionError, TypeError, ValueError) as err:
-                _LOGGER.warning(
-                    "Value conversion failed for light %s channel brightness: %s",
-                    self.name,
-                    err,
-                )
-                return
+                raise HomeAssistantError(
+                    f"Cannot write brightness for light {self.name}: {err}"
+                ) from err
             writes.append((self._brightness_command_address, plc_value))
 
         if writes:

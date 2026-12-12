@@ -165,7 +165,7 @@ A brightness-controlled light entity using `ColorMode.BRIGHTNESS`. A dimmer ligh
 - **Command Address**: PLC address to write the boolean on/off command (defaults to state address if omitted)
 - **Brightness State Address**: PLC address to read the current brightness level (numeric, 0 to scale). **Required to enable dimmer mode**
 - **Brightness Command Address**: PLC address to write the brightness level (defaults to brightness state address if omitted)
-- **Brightness Scale**: Maximum value representing full brightness on the PLC side (default: `255`). Set to `100` if your PLC uses 0–100% range, or any other scale your dimmer hardware expects. The integration automatically maps between this scale and Home Assistant's 0–255 range. **Required to enable dimmer mode**
+- **Brightness conversion** is optional for registers that hold 0–255. For a percentage dimmer, use a linear scale from 0 to 100. A signed byte (`SINT`) requires a conversion that fits −128 to 127. If you choose expressions, enter both the read and write expressions even when one register handles both directions.
 - **Sync State**: Enable to automatically synchronize external PLC state changes back to the command address (see [Advanced Features](advanced-features.md#state-synchronization)). Applies to the boolean on/off state
 - **Pulse Command Mode**: When enabled, sends a pulse (ON then OFF) instead of a continuous state. Useful for bistable relays or flip-flop circuits. Applies to the boolean on/off state
 - **Single-fire Command Mode**: Writes `True` once when the requested on/off state differs from the read state. The PLC must reset the command bit. No delay or `False` write; mutually exclusive with sync and pulse modes. Disabled by default
@@ -182,6 +182,12 @@ Configure power and brightness as for a dimmer. For each color, enter the PLC
 command address. The integration reads that same register for feedback unless
 you also set a separate state address. Point feedback at the values updated
 by wall controls so Home Assistant can follow local changes.
+
+Use separate registers for brightness and each color. The command and feedback
+for one channel may use the same typed register or two disjoint registers.
+For example, `DB1,WORD8` and `DB1,WORD9` overlap at byte 9. Keep power and
+availability bits outside these registers. Turning the light off only sends
+the power command and leaves the brightness and color registers unchanged.
 
 For example, this RGBW light uses a percentage master dimmer and four DMX
 component bytes. The red channel has a separate feedback register.

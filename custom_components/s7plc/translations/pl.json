@@ -1371,7 +1371,9 @@
       "light_color_commands_required": "Podaj adres polecenia dla każdego wybranego kanału koloru.",
       "invalid_light_color_scale": "Wybierz maksymalną wartość koloru 100 lub 255.",
       "invalid_light_color_address": "Użyj adresów BIT do zasilania i rejestrów liczbowych do jasności i koloru. Rejestry poleceń muszą umożliwiać zapis i obsługiwać wybrany zakres.",
-      "overlapping_light_color_addresses": "Zasilanie, jasność i poszczególne kanały koloru wymagają osobnych obszarów pamięci."
+      "brightness_expressions_required": "Wprowadź oba wyrażenia do odczytu i zapisu jasności.",
+      "invalid_light_brightness_range": "Dla jasności typu SINT ustaw przeliczenie w zakresie od −128 do 127, na przykład skalę 0–100, lub użyj BYTE dla zakresu 0–255.",
+      "overlapping_light_color_addresses": "Użyj oddzielnych rejestrów jasności i kolorów, niezależnych od bitów zasilania i dostępności. Polecenie i stan tego samego kanału mogą używać tego samego rejestru, ale nie mogą się częściowo pokrywać."
     },
     "editor": {
       "configuration_yaml": "Konfiguracja YAML",

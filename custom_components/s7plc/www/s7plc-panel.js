@@ -60,7 +60,7 @@ sensors:[{channel:'value',read:'address',anchor:'address',label:'sensor_value'}]
 numbers:[{channel:'value',read:'address',write:'command_address',writeFallback:true,anchor:'command_address',label:'number_value'}],
 selects:[{channel:'value',read:'address',write:'command_address',writeFallback:true,anchor:'command_address',label:'select_value'}],
 entity_sync:[{channel:'value',write:'address',anchor:'address',label:'sync_value'}],
-lights:[{channel:'brightness',read:'brightness_state_address',write:'brightness_command_address',anchor:'brightness_command_address',label:'brightness'}],
+lights:[{channel:'brightness',read:'brightness_state_address',write:'brightness_command_address',writeFallback:true,anchor:'brightness_command_address',label:'brightness'}],
 "covers":[{channel:'position',read:'position_state_address',write:'position_command_address',anchor:'position_command_address',label:'position'},{channel:'status',read:'cover_status_address',anchor:'cover_status_address',label:'cover_status'},{channel:'tilt',read:'tilt_state_address',write:'tilt_command_address',anchor:'tilt_command_address',label:'tilt'}],
 "climates":[{channel:'current_temperature',read:'current_temperature_address',anchor:'current_temperature_address',label:'current_temperature'},{channel:'target_temperature',read:'target_temperature_address',write:'target_temperature_address',anchor:'target_temperature_address',label:'target_temperature'},{channel:'preset_mode',read:'preset_mode_address',write:'preset_mode_address',anchor:'preset_mode_address',label:'preset_mode',conditionalRead:'preset_mode_bidirectional'},{channel:'hvac_status',read:'hvac_status_address',anchor:'hvac_status_address',label:'hvac_status'}]
 });
@@ -914,6 +914,7 @@ updateOptionsSection();}};
     const show = (key, visible) => form.querySelector(`[data-field="${key}"]`).classList.toggle('hidden-field', !visible);
     show('brightness_state_address', mode !== 'on_off');
     show('brightness_command_address', mode !== 'on_off');
+    form.querySelector('[data-value-conversion="brightness"]').classList.toggle('hidden-field', mode === 'on_off');
     show('color_scale', mode === 'rgb' || mode === 'rgbw');
     for (const channel of LIGHT_COLOR_CHANNELS) {
       for (const key of colorAddressFields(channel)) show(key, usesLightChannel(mode, channel));
@@ -944,6 +945,10 @@ updateOptionsSection();}};
       delete entity.brightness_command_address;
     } else if (!entity.brightness_state_address) {
       throw Error(this.t('errors.brightness_state_required_error'));
+    } else if (form.elements.vc_brightness_type?.value === 'expression' &&
+               (!form.elements.vc_brightness_read_expression.value.trim() ||
+                !form.elements.vc_brightness_write_expression.value.trim())) {
+      throw Error(this.t('errors.brightness_expressions_required'));
     }
     if (mode === 'rgb' || mode === 'rgbw') entity.color_scale = Number(entity.color_scale);
     else delete entity.color_scale;
