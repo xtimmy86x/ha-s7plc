@@ -373,6 +373,48 @@ same PLC value may be assigned to multiple modes. A status code cannot be assign
 to two different HVAC statuses. The Side Panel rejects ambiguous mappings before
 saving.
 
+#### Time
+
+Choose **Time** in the S7 PLC panel to expose a writable local time of day.
+Use a Siemens DB address such as `DB1,TOD0` or `DB1,TIME_OF_DAY0` for a
+four-byte clock with millisecond precision. For LOGO!, choose a BCD WORD
+such as `VW4`. The panel stores it as `DB1,WORD4` and decodes `0x0630` as
+06:30. Invalid BCD feedback gives an unknown state.
+
+The optional command address defaults to the state address. Separate registers
+must use the same format and must not overlap. The entity displays PLC feedback
+after a write. Reading the PLC never sends a command.
+
+Example from the panel's advanced YAML editor
+
+```yaml
+times:
+  - name: Morning start
+    address: DB1,TOD0
+    command_address: DB1,TOD4
+  - name: Evening stop
+    address: DB1,WORD8
+```
+
+Set a clock from a Home Assistant automation
+
+```yaml
+action: time.set_value
+target:
+  entity_id: time.morning_start
+data:
+  time: "06:30:00"
+```
+
+Use whole seconds in service strings. LOGO! BCD requires zero seconds.
+For millisecond values, [Entity Sync](advanced-features.md#entity-sync)
+can send a time-only state to a TOD address. No timezone conversion or
+PLC system clock adjustment takes place.
+
+Existing Number entities using raw BCD or the `logo_time_bcd` conversion
+keep their IDs and numeric behavior. No migration is required. The
+[Schedule card](schedule-card.md) accepts all three representations.
+
 #### Entity Sync
 
 - **Address**: PLC address where values will be written
@@ -513,8 +555,7 @@ with Home Assistant's time-of-day entity.
   on reads and reversed before conversion to milliseconds on writes.
 
 Use an address such as `DB1,TIME0`. `TIME` is not accepted for entity
-platforms other than sensor, number, and select. Other Siemens temporal datatypes, including `LTIME` and time-of-day
-variants, are not supported.
+platforms other than sensor, number, and select. For a local clock value, use [Time](#time) with `TOD`. The `LTIME` duration type remains unsupported.
 
 ## Value conversion
 

@@ -3,9 +3,10 @@ from __future__ import annotations
 import logging
 import math
 import numbers
+import re
 from collections import deque
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import (
@@ -358,6 +359,9 @@ async def async_setup_entry(
             sync_entities, entry.options.get(CONF_ENTITY_SYNC, [])
         )
         async_add_entities(sync_entities)
+        # Entity Sync needs a connection even when no platform polls a tag.
+        coord.require_connection_for_writes()
+        await coord.async_request_refresh()
 
 
 class S7AlarmCountSensor(S7AlarmEntity, SensorEntity):
@@ -688,7 +692,7 @@ class S7EntitySync(S7BaseEntity, SensorEntity):
         self._source_entity = source_entity
         self._invert_state = invert_state
         self._value_conversion = value_conversion
-        self._last_written_value: float | None = None
+        self._last_written_value: float | time | None = None
         self._resync_required = True
         self._initial_write_pending: bool = False
         self._write_count = 0
@@ -704,11 +708,12 @@ class S7EntitySync(S7BaseEntity, SensorEntity):
 
         # Detect if this is a binary entity sync (BIT address)
         self._is_binary = self._data_type == DataType.BIT
+        self._is_tod = self._data_type == DataType.TOD
         self._conversion_context = ConversionContext("value", self._data_type, "write")
 
         # State class is set to MEASUREMENT for numeric syncs,
         # but left as None for binary syncs to allow on/off states.
-        if not self._is_binary:
+        if not self._is_binary and not self._is_tod:
             self._attr_state_class = SensorStateClass.MEASUREMENT
 
     async def async_added_to_hass(self) -> None:
@@ -752,11 +757,19 @@ class S7EntitySync(S7BaseEntity, SensorEntity):
 
     async def _async_write_to_plc(self, source_state: State) -> None:
         """Write value to PLC."""
-        # --- value conversion (only part that differs) ---
+        try:
+            await self._write_source_value(source_state)
+        finally:
+            self._initial_write_pending = False
+
+    async def _write_source_value(self, source_state: State) -> None:
+        """Convert source state without treating clock times as numbers."""
         if self._is_binary:
             value = self._parse_binary_value(source_state)
             if value is not None and self._invert_state:
                 value = not value
+        elif self._is_tod:
+            value = self._parse_tod(source_state.state)
         else:
             if (
                 self._value_conversion
@@ -831,8 +844,6 @@ class S7EntitySync(S7BaseEntity, SensorEntity):
                 self._address,
             )
 
-        # Allow the next coordinator poll to schedule a fresh retry if needed.
-        self._initial_write_pending = False
         self.async_write_ha_state()
 
     @property
@@ -843,8 +854,24 @@ class S7EntitySync(S7BaseEntity, SensorEntity):
         # Restore only the displayed result. The source must still be
         # resynchronized normally on reconnect, even if its value is unchanged.
         value = decode_values(state).get("last_written_value")
-        if isinstance(value, (int, float)):
+        if self._is_tod:
+            if isinstance(value, time):
+                self._last_written_value = value
+        elif isinstance(value, (int, float)):
             self._last_written_value = value
+
+    @staticmethod
+    def _parse_tod(raw: str) -> time | None:
+        """Accept HA clock states with exact millisecond precision."""
+        if not isinstance(raw, str) or not re.fullmatch(
+            r"[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,6})?)?", raw
+        ):
+            return None
+        try:
+            value = time.fromisoformat(raw)
+        except ValueError:
+            return None
+        return None if value.microsecond % 1000 else value
 
     def _parse_binary_value(self, source_state: State) -> bool | None:
         """Parse a HA state to boolean for BIT addresses.
@@ -899,6 +926,8 @@ class S7EntitySync(S7BaseEntity, SensorEntity):
         if self._is_binary:
             return "on" if self._last_written_value else "off"
 
+        if isinstance(self._last_written_value, time):
+            return self._last_written_value.isoformat()
         return self._last_written_value
 
     @property
@@ -919,7 +948,9 @@ class S7EntitySync(S7BaseEntity, SensorEntity):
             "source_entity": self._source_entity,
             "write_count": self._write_count,
             "error_count": self._error_count,
-            "entity_sync_type": "binary" if self._is_binary else "numeric",
+            "entity_sync_type": (
+                "binary" if self._is_binary else "time" if self._is_tod else "numeric"
+            ),
         }
 
         # Get source entity current state

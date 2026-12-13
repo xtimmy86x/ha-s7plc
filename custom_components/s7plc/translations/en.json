@@ -278,7 +278,8 @@
       "open_project_github": "Open ha-s7plc on GitHub",
       "settings": "Settings",
       "select_plc": "Select PLC",
-      "automatic_option": "Automatic"
+      "automatic_option": "Automatic",
+      "address_example_clock": "e.g. DB1,TOD0"
     },
     "sections": {
       "plc_connection": {
@@ -1060,7 +1061,7 @@
           },
           "address": {
             "label": "PLC address",
-            "description": "PLC address to write the value (e.g., DB1,D0, DB2,W4)."
+            "description": "PLC address to write the value (e.g., DB1,D0, DB2,W4). For TOD (DB1,TOD0), select a source with a time such as 06:30:00."
           },
           "invert_state": {
             "label": "Invert state",
@@ -1094,6 +1095,21 @@
           "alarms": {
             "label": "Descriptions and exclusions",
             "description": "Bits without a row are included and displayed by address. Disable a row to exclude its bit."
+          }
+        }
+      },
+      "times": {
+        "label": "Times",
+        "singular": "Time",
+        "add": "Add time",
+        "fields": {
+          "address": {
+            "label": "State address",
+            "description": "TOD in a Siemens DB (DB1,TOD0) or a LOGO! BCD WORD (VW4, hours and minutes)."
+          },
+          "command_address": {
+            "label": "Command address",
+            "description": "Optional address of the same type. Leave empty to write to the state address."
           }
         }
       }
@@ -1373,7 +1389,11 @@
       "invalid_light_color_address": "Use BIT addresses for power and numeric registers for brightness and color. Commands require writable registers with sufficient range.",
       "brightness_expressions_required": "Enter both the read and write expressions for brightness.",
       "invalid_light_brightness_range": "For SINT brightness, configure a conversion within −128 to 127, such as a 0–100 scale, or use BYTE for 0–255.",
-      "overlapping_light_color_addresses": "Brightness and color registers must be separate from each other and from power and availability bits. A command and its feedback may use the same register, but cannot overlap partially."
+      "overlapping_light_color_addresses": "Brightness and color registers must be separate from each other and from power and availability bits. A command and its feedback may use the same register, but cannot overlap partially.",
+      "time_requires_clock": "Select a TOD or a WORD containing a LOGO! BCD time.",
+      "overlapping_time_addresses": "Use the same clock register or two registers that do not overlap.",
+      "time_command_mismatch": "State and command addresses must use the same time format.",
+      "tod_unsupported_for_entity": "Use TOD only with Time or Entity Sync."
     },
     "editor": {
       "configuration_yaml": "Advanced YAML",

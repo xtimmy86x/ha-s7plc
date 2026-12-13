@@ -7,6 +7,7 @@ import logging
 import time
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
+from datetime import time as clock_time
 from datetime import timedelta
 
 from homeassistant.core import HomeAssistant
@@ -14,7 +15,7 @@ from homeassistant.exceptions import HomeAssistantError
 
 _LOGGER = logging.getLogger(__name__)
 
-WriteValue = bool | int | float | str | timedelta
+WriteValue = bool | int | float | str | timedelta | clock_time
 
 
 class S7WriteManager:

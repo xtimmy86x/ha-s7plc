@@ -278,7 +278,8 @@
       "open_project_github": "ha-s7plc auf GitHub öffnen",
       "settings": "Einstellungen",
       "select_plc": "SPS auswählen",
-      "automatic_option": "Automatisch"
+      "automatic_option": "Automatisch",
+      "address_example_clock": "z. B. DB1,TOD0"
     },
     "sections": {
       "plc_connection": {
@@ -1060,7 +1061,7 @@
           },
           "address": {
             "label": "SPS-Adresse",
-            "description": "SPS-Adresse zum Schreiben des Werts (z.B. DB1,D0, DB2,W4)."
+            "description": "SPS-Adresse zum Schreiben des Werts (z.B. DB1,D0, DB2,W4). Für TOD (DB1,TOD0) eine Quelle mit einer Uhrzeit wie 06:30:00 wählen."
           },
           "invert_state": {
             "label": "Zustand invertieren",
@@ -1094,6 +1095,21 @@
           "alarms": {
             "label": "Descriptions and exclusions",
             "description": "Bits without a row are included and displayed by address. Disable a row to exclude its bit."
+          }
+        }
+      },
+      "times": {
+        "label": "Uhrzeiten",
+        "singular": "Uhrzeit",
+        "add": "Uhrzeit hinzufügen",
+        "fields": {
+          "address": {
+            "label": "Zustandsvariable",
+            "description": "TOD in einem Siemens-DB (DB1,TOD0) oder LOGO! BCD-WORD (VW4, Stunden und Minuten)."
+          },
+          "command_address": {
+            "label": "Befehlsvariable",
+            "description": "Optionale Adresse desselben Typs. Ohne Angabe wird in die Statusadresse geschrieben."
           }
         }
       }
@@ -1373,7 +1389,11 @@
       "invalid_light_color_address": "Bit-Adressen zum Schalten und numerische Register für Helligkeit und Farbe verwenden. Befehlsregister müssen beschreibbar sein und den Wertebereich unterstützen.",
       "brightness_expressions_required": "Beide Ausdrücke zum Lesen und Schreiben der Helligkeit eingeben.",
       "invalid_light_brightness_range": "Für die Helligkeit mit SINT eine Umrechnung im Bereich −128 bis 127 einstellen, etwa eine Skala von 0 bis 100, oder BYTE für 0 bis 255 verwenden.",
-      "overlapping_light_color_addresses": "Helligkeits- und Farbregister müssen voneinander und von den Bits für Schalten und Verfügbarkeit getrennt sein. Befehl und Rückmeldung eines Kanals dürfen dasselbe Register nutzen, sich aber nicht teilweise überschneiden."
+      "overlapping_light_color_addresses": "Helligkeits- und Farbregister müssen voneinander und von den Bits für Schalten und Verfügbarkeit getrennt sein. Befehl und Rückmeldung eines Kanals dürfen dasselbe Register nutzen, sich aber nicht teilweise überschneiden.",
+      "time_requires_clock": "Wähle TOD oder ein WORD mit einer LOGO! BCD-Uhrzeit.",
+      "overlapping_time_addresses": "Verwende dasselbe Zeitregister oder zwei Register, die sich nicht überschneiden.",
+      "time_command_mismatch": "Status- und Befehlsadresse müssen dasselbe Zeitformat verwenden.",
+      "tod_unsupported_for_entity": "TOD ist nur für Uhrzeiten und die Entitätssynchronisierung verfügbar."
     },
     "editor": {
       "configuration_yaml": "Erweitertes YAML",

@@ -9,13 +9,14 @@ PLATFORMS = [
     "number",
     "select",
     "text",
+    "time",
     "climate",
 ]
 
 VERSION = "8.1.1"
 # Minor 2: entities no longer persist values equal to their platform default.
 CONFIG_ENTRY_MINOR_VERSION = 2
-FRONTEND_BUILD = "20261212.4"
+FRONTEND_BUILD = "20261212.5"
 
 PANEL_URL = "s7plc-config"
 
@@ -61,6 +62,7 @@ CONF_NUMBERS = "numbers"
 CONF_SELECTS = "selects"
 CONF_BUTTONS = "buttons"
 CONF_TEXTS = "texts"
+CONF_TIMES = "times"
 CONF_CLIMATES = "climates"
 CONF_ENTITY_SYNC = "entity_sync"
 
@@ -75,6 +77,7 @@ OPTION_KEYS = (
     CONF_NUMBERS,
     CONF_SELECTS,
     CONF_TEXTS,
+    CONF_TIMES,
     CONF_CLIMATES,
     CONF_ENTITY_SYNC,
 )

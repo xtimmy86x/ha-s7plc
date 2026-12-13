@@ -106,6 +106,7 @@ from .const import (
     CONF_TEXTS,
     CONF_TILT_COMMAND_ADDRESS,
     CONF_TILT_STATE_ADDRESS,
+    CONF_TIMES,
     CONF_TOGGLE_MODE,
     CONF_TOGGLE_PULSE_DURATION,
     CONF_UID,
@@ -307,6 +308,8 @@ ENTITY_ALLOWED_FIELDS: dict[str, frozenset[str]] = {
         CONF_SYNC_STATE,
     },
     CONF_TEXTS: _COMMON_FIELDS | {CONF_ADDRESS, CONF_COMMAND_ADDRESS, CONF_PATTERN},
+    CONF_TIMES: (_COMMON_FIELDS - {CONF_VALUE_CONVERSIONS})
+    | {CONF_ADDRESS, CONF_COMMAND_ADDRESS},
     CONF_CLIMATES: _COMMON_FIELDS
     | {
         CONF_CLIMATE_CONTROL_MODE,
@@ -535,12 +538,27 @@ class EntityConfigBuilder:
         if normalized is None:
             return False
 
+        # Compare clock aliases by their parsed PLC location.
+        clock = None
+        if option_key == CONF_TIMES or (
+            option_key == CONF_ENTITY_SYNC
+            and parse_tag(normalized).data_type == DataType.TOD
+        ):
+            clock = parse_tag(normalized)
+
         for idx, item in enumerate(self._options.get(option_key, [])):
             if skip_idx is not None and idx == skip_idx:
                 continue
             for key in keys:
-                if self._normalized_address(item.get(key)) == normalized:
+                existing = self._normalized_address(item.get(key))
+                if existing == normalized:
                     return True
+                if clock is not None and existing:
+                    try:
+                        if parse_tag(existing) == clock:
+                            return True
+                    except ValueError:
+                        continue
 
         return False
 
@@ -1851,6 +1869,41 @@ class EntityConfigBuilder:
 
         return item, {}
 
+    def _build_time_item(
+        self,
+        user_input: dict[str, Any],
+        *,
+        skip_idx: int | None = None,
+    ) -> tuple[dict[str, Any] | None, dict[str, str]]:
+        """Infer the clock format from the state and optional command tags."""
+        address, errors = self._validate_address_field(user_input.get(CONF_ADDRESS))
+        if errors:
+            return None, errors
+        tag = parse_tag(address)
+        if tag.data_type not in (DataType.TOD, DataType.WORD):
+            return None, {"base": "time_requires_clock"}
+        if self._has_duplicate(CONF_TIMES, address, skip_idx=skip_idx):
+            return None, {"base": "duplicate_entry"}
+        item = self._build_base_item(address, user_input, CONF_NAME, CONF_AREA)
+        if user_input.get(CONF_COMMAND_ADDRESS):
+            command, errors = self._validate_address_field(
+                user_input[CONF_COMMAND_ADDRESS]
+            )
+            if errors:
+                return None, errors
+            target = parse_tag(command)
+            if target.data_type != tag.data_type:
+                return None, {"base": "time_command_mismatch"}
+            if (
+                target.memory_area == tag.memory_area
+                and target.db_number == tag.db_number
+                and 0 < abs(target.start - tag.start) < tag.size()
+            ):
+                return None, {"base": "overlapping_time_addresses"}
+            item[CONF_COMMAND_ADDRESS] = command
+        self._apply_scan_interval(item, user_input.get(CONF_SCAN_INTERVAL))
+        return item, {}
+
     def _build_text_item(
         self,
         user_input: dict[str, Any],
@@ -2308,18 +2361,25 @@ def build_entity_item(
     except ValueError as err:
         return None, {"base": f"invalid_value_conversion:{err}"}
     validate_entity_fields(entity_type, entity)
-    if entity_type not in (CONF_SENSORS, CONF_NUMBERS, CONF_SELECTS):
-        for key, value in entity.items():
-            if "address" not in key or not isinstance(value, str) or not value.strip():
-                continue
-            try:
-                if parse_tag(value.strip()).data_type == getattr(
-                    DataType, "TIME", None
-                ):
-                    return None, {"base": "time_unsupported_for_entity"}
-            except (RuntimeError, ValueError):
-                # The platform-specific builder supplies the established error.
-                pass
+    for key, value in entity.items():
+        if "address" not in key or not isinstance(value, str) or not value.strip():
+            continue
+        try:
+            data_type = parse_tag(value.strip()).data_type
+        except (RuntimeError, ValueError):
+            # The platform-specific builder supplies the established error.
+            continue
+        if data_type == DataType.TIME and entity_type not in (
+            CONF_SENSORS,
+            CONF_NUMBERS,
+            CONF_SELECTS,
+        ):
+            return None, {"base": "time_unsupported_for_entity"}
+        if data_type == DataType.TOD and entity_type not in (
+            CONF_TIMES,
+            CONF_ENTITY_SYNC,
+        ):
+            return None, {"base": "tod_unsupported_for_entity"}
     builder = EntityConfigBuilder(options)
 
     if entity_type == CONF_ALARM_GROUPS:
@@ -2361,6 +2421,7 @@ def build_entity_item(
             CONF_NUMBERS: builder._build_number_item,
             CONF_SELECTS: builder._build_select_item,
             CONF_TEXTS: builder._build_text_item,
+            CONF_TIMES: builder._build_time_item,
             CONF_ENTITY_SYNC: builder._build_writer_item,
         }[entity_type]
 

@@ -1,6 +1,6 @@
 """Restore displayed PLC readings through HA's real storage and entity lifecycle."""
 
-from datetime import timedelta
+from datetime import time, timedelta
 
 import pytest
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
@@ -92,6 +92,8 @@ async def test_entity_sync_restore_offline_and_resync(
     [
         ("sensor", "sensors", {"address": "DB1,REAL0"}, 21.5),
         ("sensor", "sensors", {"address": "DB1,TIME0"}, timedelta(seconds=3.5)),
+        ("time", "times", {"address": "DB1,TOD0"}, time(0, 0, 0, 125000)),
+        ("time", "times", {"address": "DB1,W0"}, 0x1234),
         ("number", "numbers", {"address": "DB1,INT0"}, 0),
         (
             "number",
@@ -251,6 +253,8 @@ async def test_restore_while_connection_disabled(
         new_value = not value
     elif isinstance(value, str):
         new_value = "Updated"
+    elif isinstance(value, time):
+        new_value = time(23, 59)
     elif isinstance(value, timedelta):
         new_value = value + timedelta(seconds=1)
     else:

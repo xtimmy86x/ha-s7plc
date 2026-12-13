@@ -194,7 +194,7 @@ describe("S7 address builder", () => {
     expect(focus).toHaveBeenCalledOnce();
   });
 
-  test("offers binary and numeric addresses to entity sync and serializes both", () => {
+  test("offers BIT, numeric and TOD addresses to entity sync", () => {
     const entry = createEntry();
     entry.entities.entity_sync = [{
       name: "Demand sync",
@@ -211,7 +211,7 @@ describe("S7 address builder", () => {
 
     expect(types).toEqual([
       "BIT", "BYTE", "USINT", "SINT", "WORD", "INT", "DWORD", "DINT",
-      "REAL", "LREAL",
+      "REAL", "LREAL", "TOD",
     ]);
     expect(types).not.toContain("TIME");
     expect(types).not.toContain("STRING");
@@ -224,6 +224,29 @@ describe("S7 address builder", () => {
     setPart(builder, "offset", "4");
     expect(panel.formEntity(form, entry.entities.entity_sync[0], "entity_sync").address)
       .toBe("DB2,R4");
+    setPart(builder, "dataType", "TOD");
+    expect(panel.formEntity(form, entry.entities.entity_sync[0], "entity_sync").address)
+      .toBe("DB2,TOD4");
+  });
+
+  test("opens both TOD aliases and limits state and command to clocks", () => {
+    const entry = createEntry();
+    entry.entities.times = [{name: "Start", address: "DB1,TIME_OF_DAY0", command_address: "DB1,TOD4"}];
+    const panel = createPanel(entry);
+    panel.openEditor(0, "times");
+    const form = dialogForm();
+    for (const key of ["address", "command_address"]) {
+      const field = form.querySelector(`[data-field="${key}"]`);
+      const types = field.querySelector('[data-address-part="dataType"]');
+      expect([...types.options].map(o => o.value).filter(Boolean)).toEqual(["WORD", "TOD"]);
+      expect(types.value).toBe("TOD");
+      setPart(field, "area", "M");
+      expect(field.dataset.addressError).toBe("unsupported");
+      setPart(field, "area", "DB");
+    }
+    expect(panel.formEntity(form, entry.entities.times[0], "times")).toMatchObject({
+      address: "DB1,TOD0", command_address: "DB1,TOD4"
+    });
   });
 });
 
@@ -404,4 +427,21 @@ describe("LOGO address builder", () => {
     expect(command.dataset.addressError).toBe("");
     expect(command.querySelector("[data-logo-area]").value).toBe("");
   });
+});
+
+test("native LOGO clocks select VW without a separate conversion", () => {
+  const entry = createEntry({plc_family: "logo_0ba8", data: {plc_family: "logo_0ba8"},
+    logo_profile: {family: "logo_0ba8", vm_last_byte: 850, areas: [], vm_areas: [
+      {name: "VW", first: 0, last: 849, data_type: "WORD", width: 2},
+      {name: "VD", first: 0, last: 847, data_type: "DWORD", width: 4},
+    ]}});
+  entry.entities.times = [{address: "DB1,WORD4", name: "Open"}];
+  const panel = createPanel(entry);
+  panel.openEditor(0, "times");
+  const form = dialogForm();
+  const select = form.querySelector('[data-field="address"] [data-logo-area]');
+  expect(select.value).toBe("VW");
+  expect([...select.options].map(o => o.value)).not.toContain("VD");
+  expect(form.querySelector("[data-value-conversion]")).toBeNull();
+  expect(panel.formEntity(form, entry.entities.times[0], "times").address).toBe("DB1,WORD4");
 });

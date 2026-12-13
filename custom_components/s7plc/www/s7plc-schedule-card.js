@@ -14,6 +14,7 @@
       unconfirmed: "Value sent but not confirmed by HA. Check before retrying.",
       waiting: "Waiting for HA…", sending: "Sending…", modified: "Modified", saving: "Saving…",
       saving_status: "Sending changes to Home Assistant…", hint: "Edit hours and minutes, then save.",
+      fractional: "Read-only here. Home Assistant accepts whole seconds in time.set_value.",
       saved: "Times updated in Home Assistant.", invalid_bcd: "Invalid BCD ({raw}).", invalid_hhmm: "Invalid HHMM ({raw}).",
       write_failed: "Write failed: {error}", pending_count: "{count} values awaiting confirmation from Home Assistant…",
       failed_count: "{sent} sends succeeded, {failed} failed. Check the highlighted fields.",
@@ -46,7 +47,7 @@
       editor_plc: "Filter by PLC", editor_all_plcs: "All entities",
       editor_expand: "Expand all", editor_collapse: "Collapse all",
       editor_incomplete: "Select both entities", editor_in_use: "Already assigned to another time",
-      editor_up: "Move up", editor_down: "Move down", editor_choose: "Select a number entity…",
+      editor_up: "Move up", editor_down: "Move down", editor_choose: "Select an entity…",
       editor_hint: "Time formats are detected automatically from S7 entity attributes. The PLC executes the schedule.",
       editor_unavailable: "Unavailable or incompatible", editor_timeout_error: "Enter a timeout from 1 to 300 seconds.",
       bulk_title: "Add multiple slots", bulk_hint: "Select on and off entities, then review each pair. Initial order follows entity IDs (1, 2, …, 12); use the arrows to adjust it.",
@@ -66,6 +67,7 @@
       unconfirmed: "Valore inviato, ma non confermato da HA. Verifica prima di riprovare.",
       waiting: "In attesa di HA…", sending: "Invio…", modified: "Modificato", saving: "Salvataggio…",
       saving_status: "Invio delle modifiche a Home Assistant…", hint: "Modifica ore e minuti, poi salva.",
+      fractional: "Sola lettura nella card. Home Assistant accetta solo secondi interi in time.set_value.",
       saved: "Orari aggiornati in Home Assistant.", invalid_bcd: "BCD non valido ({raw}).", invalid_hhmm: "HHMM non valido ({raw}).",
       write_failed: "Scrittura fallita: {error}", pending_count: "{count} valori in attesa di conferma da Home Assistant…",
       failed_count: "{sent} invii riusciti, {failed} non riusciti. Controlla i campi segnalati.",
@@ -98,7 +100,7 @@
       editor_plc: "Filtra per PLC", editor_all_plcs: "Tutte le entità",
       editor_expand: "Espandi tutte", editor_collapse: "Chiudi tutte",
       editor_incomplete: "Seleziona entrambe le entità", editor_in_use: "Già assegnata a un altro orario",
-      editor_up: "Sposta su", editor_down: "Sposta giù", editor_choose: "Seleziona un'entità number…",
+      editor_up: "Sposta su", editor_down: "Sposta giù", editor_choose: "Seleziona un’entità…",
       editor_hint: "Il formato degli orari viene riconosciuto automaticamente dagli attributi delle entità S7. La programmazione è eseguita dal PLC.",
       editor_unavailable: "Non disponibile o incompatibile", editor_timeout_error: "Inserisci un tempo tra 1 e 300 secondi.",
       bulk_title: "Configurazione multipla guidata", bulk_hint: "Seleziona accensioni e spegnimenti, poi controlla ogni coppia. L’ordine iniziale segue gli ID entità (1, 2, …, 12); usa le frecce per modificarlo.",
@@ -141,7 +143,16 @@
   };
   const formatKey = key => key.replace("_entity", "_format");
   const legacyFieldFormat = (config, row, key) => row?.[formatKey(key)] ?? legacyFormat(config);
-  const resolveFormat = (state, legacy) => {
+  const nativeClock = raw => {
+    const match = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(?:\.(\d{1,6}))?)?$/.exec(String(raw));
+    if (!match) return null;
+    const [, hours, minutes, seconds = "00", fraction = ""] = match;
+    const fractional = /[1-9]/.test(fraction);
+    const value = `${hours}:${minutes}:${seconds}` + (fractional ? "." + fraction : "");
+    return {hours, minutes, seconds, fractional, value};
+  };
+  const resolveFormat = (state, legacy, id) => {
+    if (id?.startsWith("time.")) return "native";
     const attrs = state?.attributes ?? {};
     if (attrs.s7_time_format === "hhmm") return "hhmm";
     if (attrs.s7_raw_word != null || attrs.s7_time_format != null) return "bcd";
@@ -149,12 +160,14 @@
     return legacy === "hhmm" ? "hhmm" : "bcd";
   };
   const compatible = (state, format) => {
+    if (format === "native") return true;
     const attrs = state?.attributes ?? {};
     if (attrs.s7_time_format != null) return attrs.s7_time_format === format;
     if (attrs.s7_raw_word === true) return format === "bcd";
     return attrs.s7_raw_word !== false;
   };
   const decode = (raw, format = "bcd") => {
+    if (format === "native") return nativeClock(raw);
     const n = parseWord(raw);
     if (n === null) return null;
     if (format === "hhmm") {
@@ -168,10 +181,11 @@
     if (hours > 23 || minutes > 59) return null;
     return { hours: pad(hours), minutes: pad(minutes) };
   };
-  const encode = (hours, minutes, format = "bcd") => {
+  const encode = (hours, minutes, format = "bcd", seconds = "00") => {
     if (!/^\d{1,2}$/.test(String(hours)) || !/^\d{1,2}$/.test(String(minutes))) return null;
     const h = Number(hours), m = Number(minutes);
     if (h > 23 || m > 59) return null;
+    if (format === "native") return `${pad(h)}:${pad(m)}:${seconds}`;
     if (format === "hhmm") return h * 100 + m;
     return (Math.floor(h / 10) << 12) | ((h % 10) << 8) |
       (Math.floor(m / 10) << 4) | (m % 10);
@@ -215,8 +229,9 @@
           if (key !== "days_entity" && !["auto", "bcd", "hhmm"].includes(legacyFieldFormat(config, row, key))) {
             throw new Error(`Row ${i + 1}: ${formatKey(key)} must be auto, bcd or hhmm.`);
           }
-          if (row[key] != null && row[key] !== "" && (typeof row[key] !== "string" || !/^(number|input_number)\.[a-z0-9_]+$/.test(row[key]))) {
-            throw new Error(`Row ${i + 1}: ${key} must be a number or input_number entity.`);
+          const pattern = key === "days_entity" ? /^(number|input_number)\.[a-z0-9_]+$/ : /^(time|number|input_number)\.[a-z0-9_]+$/;
+          if (row[key] != null && row[key] !== "" && (typeof row[key] !== "string" || !pattern.test(row[key]))) {
+            throw new Error(`Row ${i + 1}: ${key} must be a number or input_number entity${key === "days_entity" ? "" : " or a time entity"}.`);
           }
           if (row[key] && seen.has(row[key])) throw new Error(`Duplicate entity: ${row[key]}`);
           seen.add(row[key]);
@@ -250,8 +265,10 @@
     _t(key, values) { return translate(this._hass, key, values); }
     _allCells() { return [...this._cells, ...this._dayCells]; }
     _draftValue(cell) {
-      return cell.kind === "days" ? parseByte(cell.draft?.value) :
-        encode(cell.draft?.hours, cell.draft?.minutes, this._info(cell).format);
+      if (cell.kind === "days") return parseByte(cell.draft?.value);
+      const info = this._info(cell);
+      // A schedule edits HH:MM only. Keep the destination's seconds, including on copy.
+      return encode(cell.draft?.hours, cell.draft?.minutes, info.format, info.time?.seconds);
     }
     static getConfigElement() { return document.createElement("s7plc-schedule-card-editor"); }
     static getStubConfig() { return { rows: [] }; }
@@ -570,10 +587,11 @@
         const value = parseByte(raw);
         return {state, raw, available, value, key: value ?? String(raw), format: "byte", compatible: daysCompatible(state)};
       }
-      const value = parseWord(raw);
-      const format = resolveFormat(state, cell.legacyFormat), isCompatible = compatible(state, format);
-      return { state, raw, available, value, format, compatible: isCompatible,
-        time: isCompatible ? decode(raw, format) : null, key: value ?? String(raw) };
+      const format = resolveFormat(state, cell.legacyFormat, cell.entity);
+      const isCompatible = compatible(state, format);
+      const time = isCompatible ? decode(raw, format) : null;
+      const value = format === "native" ? time?.value ?? null : parseWord(raw);
+      return {state, raw, available, value, format, compatible: isCompatible, time, key: value ?? String(raw)};
     }
 
     _editDays(cell, bit) {
@@ -600,7 +618,7 @@
         hours: cell.hours.value, minutes: cell.minutes.value,
       };
       cell.error = "";
-      if (cell.draft.format === info.format && encode(cell.draft.hours, cell.draft.minutes, info.format) === info.value && info.value !== null) cell.draft = null;
+      if (cell.draft.format === info.format && this._draftValue(cell) === info.value && info.value !== null) cell.draft = null;
       this._message = "";
       this._sync();
     }
@@ -610,12 +628,14 @@
       const info = this._info(cell);
       if (!info.compatible) return this._t(cell.kind === "days" ? "incompatible_days" : "incompatible");
       if (!info.available) return this._t("unavailable");
+      if (info.time?.fractional) return this._t("fractional");
       if (info.format !== cell.draft.format) return this._t("conflict");
       const value = this._draftValue(cell);
       if (value === null || (cell.kind === "days" && info.value === null)) return this._t(cell.kind === "days" ? "invalid_days" : "invalid_time");
       if (info.key !== cell.draft.base && info.value !== value) {
         return this._t("conflict");
       }
+      if (info.format === "native") return "";
       const attrs = info.state.attributes ?? {};
       if (attrs.min != null && value < Number(attrs.min)) return this._t("below_min", {value, min: attrs.min});
       if (attrs.max != null && value > Number(attrs.max)) return this._t("above_max", {value, max: attrs.max});
@@ -645,7 +665,7 @@
           c.hours.value = value?.hours ?? ""; c.minutes.value = value?.minutes ?? "";
         }
         const controls = isDays ? [...c.buttons, ...c.presets] : [c.hours, c.minutes];
-        for (const control of controls) control.disabled = !info.available || !info.compatible || this._saving || Boolean(c.pending) || (isDays && info.value === null);
+        for (const control of controls) control.disabled = !info.available || !info.compatible || info.time?.fractional || this._saving || Boolean(c.pending) || (isDays && info.value === null);
         if (isDays) {
           const value = c.draft?.value ?? info.value;
           for (const button of c.buttons) button.setAttribute("aria-pressed", String(value !== null && Boolean(value & (1 << Number(button.dataset.bit)))));
@@ -655,13 +675,15 @@
         let problem = c.pending ? "" : (c.error || this._validate(c));
         if (!info.compatible) problem = this._t(isDays ? "incompatible_days" : "incompatible");
         else if (!info.available) problem = !c.entity ? this._t("choose_entity") : info.state ? this._t("unavailable") : this._t("missing");
+        else if (info.time?.fractional) problem = this._t("fractional");
+        else if (info.format === "native" && !c.draft && !info.time) problem = this._t("invalid_time");
         else if (isDays && info.value === null) problem = this._t("invalid_days");
         else if (!isDays && !c.draft && !info.time) problem = this._t(info.format === "hhmm" ? "invalid_hhmm" : "invalid_bcd", {raw: String(info.raw)});
         c.note.textContent = problem || (c.pending ? (c.pending.accepted ? this._t("waiting") : this._t("sending")) : c.draft ? this._t("modified") : "");
         c.td.toggleAttribute("data-error", Boolean(problem));
         c.td.toggleAttribute("data-dirty", Boolean(c.draft));
         for (const control of controls) control.setAttribute("aria-invalid", String(Boolean(problem)));
-        c.raw.textContent = this._config.show_raw && info.available ? `${isDays ? "BYTE" : info.format === "hhmm" ? "HHMM" : "WORD"} ${String(info.raw)}` : "";
+        c.raw.textContent = this._config.show_raw && info.available ? `${isDays ? "BYTE" : info.format === "native" ? "TIME" : info.format === "hhmm" ? "HHMM" : "WORD"} ${String(info.raw)}` : "";
         if (c.draft && !c.pending) { dirty++; if (this._validate(c)) invalid++; }
         if (c.pending) pending++;
       }
@@ -947,7 +969,7 @@
         this._sync();
         try {
           await this._hass.callService(cell.entity.split(".")[0], "set_value", {
-            entity_id: cell.entity, value,
+            entity_id: cell.entity, ...(format === "native" ? {time: value} : {value}),
           });
           if (generation !== this._generation) return;
           cell.pending.accepted = true;
@@ -1032,7 +1054,7 @@
 
     _options() {
       return Object.entries(this._hass?.states ?? {})
-        .filter(([id]) => /^(number|input_number)\./.test(id))
+        .filter(([id]) => /^(number|input_number|time)\./.test(id))
         .map(([id, state]) => [id, state.attributes?.friendly_name || id])
         .sort((a, b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]));
     }
@@ -1046,7 +1068,7 @@
       }
       return options.filter(([id]) => {
         const state = this._hass.states[id];
-        return (key === "days_entity" ? daysCompatible(state) : compatible(state, resolveFormat(state, legacyFieldFormat(this._config, row, key)))) &&
+        return (key === "days_entity" ? !id.startsWith("time.") && daysCompatible(state) : compatible(state, resolveFormat(state, legacyFieldFormat(this._config, row, key), id))) &&
           !used.has(id) && (!this._plc || this._deviceId(id) === this._plc);
       });
     }
@@ -1075,7 +1097,7 @@
       const devices = new Map();
       for (const [id] of options) {
         const attrs = this._hass.states[id].attributes;
-        if (attrs?.s7_raw_word !== true && attrs?.s7_raw_byte !== true && attrs?.s7_time_format !== "hhmm") continue;
+        if (attrs?.s7_raw_word !== true && attrs?.s7_raw_byte !== true && !["hhmm", "tod", "logo_bcd"].includes(attrs?.s7_time_format)) continue;
         const deviceId = this._deviceId(id), device = this._hass?.devices?.[deviceId];
         if (device) devices.set(deviceId, device.name_by_user || device.name || deviceId);
       }
@@ -1097,8 +1119,8 @@
         warning.textContent = !row.on_entity || !row.off_entity ? this._t("editor_incomplete") : "";
         for (const {key, caption, picker, search, note} of fields) {
           const id = row[key] ?? "", state = this._hass?.states?.[id];
-          const format = resolveFormat(state, legacyFieldFormat(this._config, row, key));
-          const isCompatible = key === "days_entity" ? daysCompatible(state) : compatible(state, format);
+          const format = resolveFormat(state, legacyFieldFormat(this._config, row, key), id);
+          const isCompatible = key === "days_entity" ? !id.startsWith("time.") && daysCompatible(state) : compatible(state, format);
           const time = key !== "days_entity" && isCompatible ? decode(state?.state, format) : null;
           descriptions[key].textContent = `${this._t(caption)}: ${state?.attributes?.friendly_name || id || "—"}${time ? ` · ${time.hours}:${time.minutes}` : ""}`;
           if (key === "days_entity") {
@@ -1149,8 +1171,8 @@
 
     _bulkAvailable(id) {
       const state = this._hass?.states?.[id];
-      return /^(number|input_number)\./.test(id) && Boolean(state) &&
-        compatible(state, resolveFormat(state, legacyFormat(this._config))) &&
+      return /^(number|input_number|time)\./.test(id) && Boolean(state) &&
+        compatible(state, resolveFormat(state, legacyFormat(this._config), id)) &&
         !this._config.rows.some(row => entityFields.some(key => row[key] === id));
     }
 
@@ -1262,7 +1284,7 @@
           const td = el("td"), id = this._bulk[key][index], state = this._hass?.states?.[id];
           if (!id) {td.textContent = "—"; tr.append(td); continue;}
           const valid = this._bulkAvailable(id) && ids.filter(value => value === id).length === 1;
-          const time = valid ? decode(state?.state, resolveFormat(state, legacyFormat(this._config))) : null;
+          const time = valid ? decode(state?.state, resolveFormat(state, legacyFormat(this._config), id)) : null;
           td.append(el("span", "", state?.attributes?.friendly_name || id), el("small", "", id));
           if (time) td.append(el("small", "", `${time.hours}:${time.minutes}`));
           if (!valid) td.append(el("small", "warning", this._t("editor_unavailable")));
@@ -1390,7 +1412,7 @@
           let picker, search;
           if (this._nativePicker) {
             picker = el("ha-entity-picker");
-            picker.label = this._t(caption); picker.includeDomains = ["number", "input_number"];
+            picker.label = this._t(caption); picker.includeDomains = key === "days_entity" ? ["number", "input_number"] : ["number", "input_number", "time"];
             picker.allowCustomEntity = false; picker.showEntityId = true;
             picker.addEventListener("value-changed", event => {event.stopPropagation(); this._select(row, key, event.detail?.value);});
             group.append(picker);
@@ -1446,7 +1468,7 @@
   window.customCards = window.customCards || [];
   if (!window.customCards.some((card) => card.type === "s7plc-schedule-card")) {
     window.customCards.push({ type: "s7plc-schedule-card", name: "S7 PLC — Schedule",
-      description: "Editable on/off schedule using BCD WORD or converted HHMM entities.", preview: false,
+      description: "Editable on/off schedule using native time, BCD WORD or HHMM entities.", preview: false,
       documentationURL: "https://github.com/xtimmy86x/ha-s7plc/blob/main/docs/schedule-card.md" });
   }
 })();

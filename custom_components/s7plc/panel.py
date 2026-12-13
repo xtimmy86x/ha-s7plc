@@ -241,6 +241,7 @@ _OPTION_DOMAINS = {
     "numbers": "number",
     "selects": "select",
     "texts": "text",
+    "times": "time",
     "climates": "climate",
     "entity_sync": "sensor",
 }
