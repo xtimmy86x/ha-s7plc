@@ -413,8 +413,8 @@
           "open_command_address": {
             "label": "Adres zapisu otwórz",
             "description": "Adres wyzwalający otwieranie (np. Q0.0, DB1,X0.0).",
-            "label_toggle": "Adres komendy jednego przycisku",
-            "description_toggle": "Adres PLC pojedynczej komendy impulsowej używanej do otwierania, zatrzymywania i zamykania osłony."
+            "label_toggle": "Adres zapisu",
+            "description_toggle": "Adres zapisu komendy jednego przycisku (otwórz/stop/zamknij) osłony."
           },
           "close_command_address": {
             "label": "Adres zapisu zamknij",
@@ -422,27 +422,27 @@
           },
           "cover_status_address": {
             "label": "Adres odczytu stanów",
-            "description": "Adres PLC zawierający stan osłony, porównywany z wartościami skonfigurowanymi poniżej. W zależności od wybranych źródeł sprzężenia zwrotnego pozycji i ruchu, może dostarczać ustaloną pozycję otwarta/zamknięta, stan ruchu albo oba jednocześnie."
+            "description": "Adres stanów osłony, porównywany z wartościami skonfigurowanymi poniżej. W zależności od wybranych metod odczytu stanu pozycji i ruchu, może dostarczać ustaloną pozycję (otwarta/zamknięta), lub ruchu (otwieranie/zamykanie/zatrzymana)."
           },
           "cover_status_open_values": {
             "label": "Wartość(-i) stanu (otwarta)",
-            "description": "Wartość(-i) oznaczające, że osłona jest całkowicie otwarta, odczytywane z powyższego adresu stanu. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 1 lub 2,3). Po dopasowaniu osłona zostanie zgłoszona jako otwarta, z priorytetem nad stanem opartym na krańcówkach. Pozostaw puste, aby pominąć ten stan."
+            "description": "Wartość(-i) oznaczające, że osłona jest całkowicie otwarta, odczyt z adresu stanów. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 1 lub 2,3). Po dopasowaniu osłona zostanie zgłoszona jako otwarta, z priorytetem nad stanem opartym na krańcówkach. Pozostaw puste, aby pominąć ten stan."
           },
           "cover_status_closed_values": {
             "label": "Wartość(-i) stanu (zamknięta)",
-            "description": "Wartość(-i) oznaczające, że osłona jest całkowicie zamknięta, odczytywane z powyższego adresu stanu. Jedna lub więcej liczb całkowitych oddzielonych przecinkami. Po dopasowaniu osłona zostanie zgłoszona jako zamknięta, z priorytetem nad stanem opartym na krańcówkach. Pozostaw puste, aby pominąć ten stan."
+            "description": "Wartość(-i) oznaczające, że osłona jest całkowicie zamknięta, odczyt z adresu stanów. Jedna lub więcej liczb całkowitych oddzielonych przecinkami. Po dopasowaniu osłona zostanie zgłoszona jako zamknięta, z priorytetem nad stanem opartym na krańcówkach. Pozostaw puste, aby pominąć ten stan."
           },
           "cover_status_opening_values": {
             "label": "Wartość(-i) stanu (otwieranie)",
-            "description": "Wartość(-i) oznaczające, że osłona się otwiera, odczytywane z powyższego adresu stanu. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 1 lub 2,3). Pozostaw puste, aby pominąć ten stan."
+            "description": "Wartość(-i) oznaczające, że osłona się otwiera, odczyt z adresu stanów. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 1 lub 2,3). Pozostaw puste, aby pominąć ten stan."
           },
           "cover_status_closing_values": {
             "label": "Wartość(-i) stanu (zamykanie)",
-            "description": "Wartość(-i) oznaczające, że osłona się zamyka, odczytywane z powyższego adresu stanu. Jedna lub więcej liczb całkowitych oddzielonych przecinkami. Pozostaw puste, aby pominąć ten stan."
+            "description": "Wartość(-i) oznaczające, że osłona się zamyka, odczyt z adresu stanów. Jedna lub więcej liczb całkowitych oddzielonych przecinkami. Pozostaw puste, aby pominąć ten stan."
           },
           "cover_status_stopped_values": {
             "label": "Wartość(-i) stanu (zatrzymana)",
-            "description": "Wartość(-i) oznaczające, że osłona jest zatrzymana (bez ruchu), odczytywane z powyższego adresu stanu. Jedna lub więcej liczb całkowitych oddzielonych przecinkami. Pozostaw puste, aby pominąć ten stan."
+            "description": "Wartość(-i) oznaczające, że osłona jest zatrzymana, odczyt z adresu stanów. Jedna lub więcej liczb całkowitych oddzielonych przecinkami. Pozostaw puste, aby pominąć ten stan."
           },
           "opening_state_address": {
             "label": "Adres stanu otwarta",
@@ -470,11 +470,11 @@
           },
           "position_command_address": {
             "label": "Adres zapisu pozycji",
-            "description": "Adres zapisu nowej pozycji osłony (0-100). Jeśli brak, użyty zostanie adres odczytu."
+            "description": "Adres zapisu nowej pozycji osłony (0-100). Jeśli pusty, użyty zostanie adres odczytu."
           },
           "stop_command_address": {
             "label": "Adres zapisu stop",
-            "description": "Opcjonalny adres zapisu komendy (stop). Jeśli brak, zostanie wykonany zapis aktualnego położenia aby zatrzymać osłonę."
+            "description": "Opcjonalny adres zapisu komendy (stop). Jeśli pusty, zostanie wykonany zapis aktualnego położenia aby zatrzymać osłonę."
           },
           "stop_pulse_duration": {
             "label": "Długość impulsu (s)",
@@ -543,7 +543,7 @@
               "opening": "Odczyt z binarnego adresu stanu (otwarta).",
               "closing": "Odczyt z binarnego adresu stanu (zamknięta).",
               "both": "Odczyt z binarnych adresów stanu (otwarta/zamknięta).",
-              "status": "Odczyt z liczbowego adresu stanów, wartości (otwarta/zamknięta)."
+              "status": "Odczyt z liczbowego adresu stanów (otwarta/zamknięta)."
             }
           },
           "cover_movement_feedback": {
@@ -557,7 +557,7 @@
             "descriptions": {
               "none": "Wewnętrzne szacowanie lub tylko pozycja.",
               "bits": "Odczyt z binarnych adresów stanu (otwieranie/zamykanie/zatrzymana).",
-              "status": "Odczyt z jednego liczbowego adresu stanów."
+              "status": "Odczyt z liczbowego adresu stanów (otwieranie/zamykanie/zatrzymana)."
             }
           },
           "cover_stop_enabled": {
@@ -740,7 +740,7 @@
           },
           "command_address": {
             "label": "Adres zapisu",
-            "description": "Opcjonalny adres zapisu. Jeśli brak, użyty zostanie adres odczytu."
+            "description": "Opcjonalny adres zapisu. Jeśli pusty, użyty zostanie adres odczytu."
           },
           "device_class": {
             "label": "Klasa urządzenia",
@@ -751,12 +751,12 @@
             "description": "Jednostka miary (np. °C, V, kW). Pozostaw puste, aby użyć domyślnej jednostki wg. klasy urządzenia."
           },
           "min_value": {
-            "label": "Dolny limit",
-            "description": "Minimalna wartość dostępna do wyboru w Home Assistant. Nie zmienia ani nie konwertuje wartości odczytanej ze sterownika PLC."
+            "label": "Limit dolny",
+            "description": "Limit dolny wartości dostępnej w Home Assistant. Nie zmienia ani nie konwertuje wartości odczytanej z PLC."
           },
           "max_value": {
-            "label": "Górny limit",
-            "description": "Maksymalna wartość dostępna do wyboru w Home Assistant. Nie zmienia ani nie konwertuje wartości odczytanej ze sterownika PLC."
+            "label": "Limit górny",
+            "description": "Limit górny wartości dostępnej w Home Assistant. Nie zmienia ani nie konwertuje wartości odczytanej z PLC."
           },
           "step": {
             "label": "Krok",
@@ -815,7 +815,7 @@
           },
           "command_address": {
             "label": "Adres zapisu",
-            "description": "Opcjonalny adres zapisu. Jeśli brak, użyty zostanie adres odczytu."
+            "description": "Opcjonalny adres zapisu. Jeśli pusty, użyty zostanie adres odczytu."
           },
           "pattern": {
             "label": "Wzorzec (regex)",
@@ -858,11 +858,11 @@
           },
           "heating_action_address": {
             "label": "Adres stanu grzanie",
-            "description": "Opcjonalny adres odczytu stanu (grzanie). Jeśli brak, stan zostanie ustalony na podstawie temperatury aktualnej i zadanej."
+            "description": "Opcjonalny adres odczytu stanu (grzanie). Jeśli pusty, stan zostanie ustalony na podstawie trybu pracy."
           },
           "cooling_action_address": {
             "label": "Adres stanu chłodzenie",
-            "description": "Opcjonalny adres odczytu stanu (chłodzenie). Jeśli brak, stan zostanie ustalony na podstawie temperatury aktualnej i zadanej."
+            "description": "Opcjonalny adres odczytu stanu (chłodzenie). Jeśli pusty, stan zostanie ustalony na podstawie trybu pracy."
           },
           "preset_mode_address": {
             "label": "Adres trybów pracy",
@@ -918,35 +918,35 @@
           },
           "hvac_status_off_values": {
             "label": "Wartość(-i) stanu (wył.)",
-            "description": "Wartość(-i) oznaczające (wył.), odczytywane z adresu stanu. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 0 lub 0,10). Pozostaw puste, aby pominąć ten stan."
+            "description": "Wartość(-i) oznaczające (wył.), odczyt z adresu stanów. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 0 lub 0,10). Pozostaw puste, aby pominąć ten stan."
           },
           "hvac_status_heating_values": {
             "label": "Wartość(-i) stanu (grzanie)",
-            "description": "Wartość(-i) oznaczające (grzanie), odczytywane z adresu stanu. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 1 lub 1,11). Pozostaw puste, aby pominąć ten stan."
+            "description": "Wartość(-i) oznaczające (grzanie), odczyt z adresu stanów. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 1 lub 1,11). Pozostaw puste, aby pominąć ten stan."
           },
           "hvac_status_cooling_values": {
             "label": "Wartość(-i) stanu (chłodzenie)",
-            "description": "Wartość(-i) oznaczające (chłodzenie), odczytywane z adresu stanu. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 2 lub 2,12). Pozostaw puste, aby pominąć ten stan."
+            "description": "Wartość(-i) oznaczające (chłodzenie), odczyt z adresu stanów. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 2 lub 2,12). Pozostaw puste, aby pominąć ten stan."
           },
           "hvac_status_idle_values": {
             "label": "Wartość(-i) stanu (bezczynny)",
-            "description": "Wartość(-i) oznaczające stan (bezczynny), odczytywane z adresu stanu. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 3 lub 3,13). Zawsze dostępne dla stanów nierozpoznanych."
+            "description": "Wartość(-i) oznaczające stan (bezczynny), odczyt z adresu stanów. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 3 lub 3,13). Zawsze dostępne dla stanów nierozpoznanych."
           },
           "hvac_status_drying_values": {
             "label": "Wartość(-i) stanu (osuszanie)",
-            "description": "Opcjonalna wartość(-i) oznaczające stan (osuszanie), odczytywane z adresu stanu. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 4 lub 4,14). Pozostaw puste, aby pominąć ten stan."
+            "description": "Opcjonalna wartość(-i) oznaczające stan (osuszanie), odczyt z adresu stanów. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 4 lub 4,14). Pozostaw puste, aby pominąć ten stan."
           },
           "hvac_status_fan_values": {
             "label": "Wartość(-i) stanu (wentylowanie)",
-            "description": "Opcjonalna wartość(-i) oznaczające stan (wentylowanie), odczytywane z adresu stanu. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 5 lub 5,15). Pozostaw puste, aby pominąć ten stan."
+            "description": "Opcjonalna wartość(-i) oznaczające stan (wentylowanie), odczyt z adresu stanów. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 5 lub 5,15). Pozostaw puste, aby pominąć ten stan."
           },
           "hvac_status_preheating_values": {
             "label": "Wartość(-i) stanu (podgrzewanie wstępne)",
-            "description": "Opcjonalna wartość(-i) oznaczające stan (podgrzewanie wstępne), odczytywane z adresu stanu. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 6 lub 6,16). Pozostaw puste, aby pominąć ten stan."
+            "description": "Opcjonalna wartość(-i) oznaczające stan (podgrzewanie wstępne), odczyt z adresu stanów. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 6 lub 6,16). Pozostaw puste, aby pominąć ten stan."
           },
           "hvac_status_defrosting_values": {
             "label": "Wartość(-i) stanu (rozmrażanie)",
-            "description": "Opcjonalna wartość oznaczająca stan (rozmrażanie) odczytywana z adresu stanu. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 7 lub 7,17). Pozostaw puste, aby pominąć ten stan."
+            "description": "Opcjonalna wartość oznaczająca stan (rozmrażanie) odczyt z adresu stanów. Jedna lub więcej liczb całkowitych oddzielonych przecinkami (np. 7 lub 7,17). Pozostaw puste, aby pominąć ten stan."
           },
           "min_temp": {
             "label": "Limit dolny",
@@ -1132,8 +1132,8 @@
           "description": "Wysyłaj impulsy, aby włączać i wyłączać. Jeśli urządzenie używa dwóch wyjść, można podać oddzielny adres WYŁ."
         },
         "single_fire": {
-          "title": "Polecenie jednorazowe",
-          "description": "Zapisuje ON jeden raz, tylko gdy żądany stan różni się od bieżącego. PLC resetuje bit polecenia; bez opóźnienia i zapisu OFF."
+          "title": "Sterowanie ustawieniem bitu",
+          "description": "Zapisuje stan wysoki (zał.) jeden raz, tylko gdy żądany stan różni się od bieżącego. Bit polecenia resetuje PLC, bez impulsu czasowego i bez zapisu stanu niskiego."
         }
       }
     },
@@ -1161,10 +1161,10 @@
           "label": "Wersja pyS7"
         },
         "rack": {
-          "label": "CPU rack"
+          "label": "Kaseta"
         },
         "slot": {
-          "label": "CPU slot"
+          "label": "Gniazdo"
         },
         "local_tsap": {
           "label": "Lokalny TSAP"
@@ -1287,7 +1287,7 @@
       "select_entity": "Wybierz encję",
       "delete_selected": "Usuń wybrane",
       "delete_selected_confirm": "Usunąć {count} wybranych encji?",
-      "duplicate": "Duplikuj encję",
+      "duplicate": "Duplikuj",
       "more_actions": "Więcej działań"
     },
     "unsaved_changes": {
@@ -1355,9 +1355,9 @@
       "invalid_options_map": "Nieprawidłowe mapowanie, użyj par np. '0:Pump A;1:Pump B'. Wartości i tekst nie mogą się powtarzać w mapowaniu.",
       "options_map_out_of_range": "Co najmniej jedna wartość mapowania wykracza poza zakres typu danych.",
       "select_requires_integer_type": "Adres odczytu i zapisu listy musi być dyskretnym typem danych PLC (BYTE, WORD, DWORD, SINT, USINT, INT, DINT lub TIME).",
-      "select_command_type_mismatch": "Adres polecenia musi używać TIME wtedy i tylko wtedy, gdy adres stanu używa TIME.",
+      "select_command_type_mismatch": "Adres zapisu musi używać TIME tylko i wyłącznie gdy adres stanu używa TIME.",
       "value_conversions_must_be_mapping": "Konwersje wartości muszą być mapą.",
-      "scale_requires_both_raw_endpoints": "Both legacy raw scale endpoints are required.",
+      "scale_requires_both_raw_endpoints": "Obie wartości PLC min i PLC max są wymagane.",
       "invalid_number_mode": "Wybierz auto, box lub slider jako tryb wyświetlania liczby.",
       "invalid_comparison_operator": "Wybierz prawidłowy operator porównania.",
       "invalid_comparison_value": "Wprowadź skończoną wartość liczbową porównania.",
@@ -1415,14 +1415,14 @@
       "save_help": "Ustawienia są zapisywane bezpośrednio w konfiguracji PLC.",
       "duplicate_entity": "Duplikuj encję",
       "configure_duplicate": "Utwórz nową encję na podstawie tej konfiguracji",
-      "default_address_mode": "Domyślny tryb edytora adresów",
-      "default_address_mode_description": "Stosowany do pól adresowych bez indywidualnego ustawienia.",
-      "use_guided": "Użyj kreatora, gdy jest to możliwe",
-      "use_manual": "Użyj trybu ręcznego",
-      "set_all_addresses": "Ustaw wszystkie adresy",
-      "apply_guided_all": "Zastosuj tryb kreatora do wszystkich",
-      "apply_manual_all": "Zastosuj tryb ręczny do wszystkich",
-      "mixed_address_mode": "Tryb mieszany",
+      "default_address_mode": "Edytor adresów",
+      "default_address_mode_description": "Domyślny edytor stosowany do adresów bez indywidualnego ustawienia.",
+      "use_guided": "Użyj prowadzonego, gdy jest to możliwe",
+      "use_manual": "Użyj zaawansowanego",
+      "set_all_addresses": "Ustaw wszędzie",
+      "apply_guided_all": "Zastosuj prowadzony do wszystkich",
+      "apply_manual_all": "Zastosuj zaawansowany do wszystkich",
+      "mixed_address_mode": "Mieszany",
       "visual_short": "Wizualny",
       "jump_to_section": "Przejdź do sekcji",
       "live_value": "Bieżąca wartość w Home Assistant"
@@ -1446,17 +1446,17 @@
       "density_list": "Widok listy"
     },
     "address_builder": {
-      "guided": "Kreator",
-      "manual": "Ręcznie",
+      "guided": "Prowadzony",
+      "manual": "Zaawansowany",
       "area": "Obszar pamięci",
       "db_number": "Numer DB",
       "data_type": "Typ danych",
-      "offset": "Przesunięcie bajtu / elementu",
-      "bit": "Numer bitu",
-      "length": "Długość tekstu",
+      "offset": "Bajt / element",
+      "bit": "Bit",
+      "length": "Długość",
       "preview": "Podgląd adresu",
       "configure": "Skonfiguruj adres",
-      "invalid": "Tego adresu nie można przedstawić w kreatorze. Popraw go ręcznie.",
+      "invalid": "Tego adresu nie można przedstawić w trybie prowadzonym. Popraw go w trybie zaawansowanym.",
       "incomplete": "Uzupełnij wszystkie wymagane części adresu.",
       "unsupported": "Ta kombinacja obszaru i typu danych nie jest obsługiwana.",
       "logo_area": "Obszar LOGO!",
@@ -1468,61 +1468,61 @@
       "address_not_convertible": "Nie można przekonwertować adresu",
       "vm_offset": "Offset VM",
       "not_configured": "Nie skonfigurowano",
-      "use_builder": "Użyj kreatora",
+      "use_builder": "Użyj trybu prowadzonego",
       "type_manually": "Wpisz ręcznie",
       "duplicate": "Używany również przez: {entities}"
     },
     "value_conversion": {
-      "title": "Value conversion",
-      "type": "Conversion type",
+      "title": "Konwersja wartości",
+      "type": "Typ",
       "none": "Brak",
-      "multiplier": "Multiplier",
-      "linear_scale": "Linear scale",
-      "expression": "Wyrażenie niestandardowe",
-      "factor": "Factor",
-      "clamp": "Ogranicz wynik do skonfigurowanego zakresu",
-      "read_expression": "Wyrażenie odczytu",
-      "write_expression": "Wyrażenie zapisu",
-      "logo_seconds": "LOGO! conversion uses hours and minutes; seconds are not written.",
+      "multiplier": "Multiplikator",
+      "linear_scale": "Skalowanie liniowe",
+      "expression": "Wyrażenie",
+      "factor": "Mnożnik",
+      "clamp": "Limitowanie wyniku",
+      "read_expression": "Odczyt",
+      "write_expression": "Zapis",
+      "logo_seconds": "Konwersja LOGO! używa godzin i minut, sekundy nie są zapisywane.",
       "duration_seconds_applied": "Ustawiono czas trwania w sekundach",
       "use_duration_seconds": "Użyj sekund z PLC jako czasu trwania",
       "logo_hhmm": "Number używa liczbowego HHMM w obu kierunkach: 830 = 08:30, 2359 = 23:59. Wpisz całkowitą liczbę godzin i minut (minuty 00-59); domyślne granice 0-2359, krok 1. To godzina, a nie czas trwania.",
-      "preview_help": "Preview updates locally and never writes to the PLC.",
+      "preview_help": "Podgląd lokalny bez zapisu do PLC.",
       "scale": "Skala",
       "expressions_independent": "Wyrażenia odczytu i zapisu są od siebie niezależne.",
-      "inverse_automatic": "Przy odczycie stosowana jest skonfigurowana konwersja; przy zapisie automatycznie stosowana jest konwersja odwrotna.",
+      "inverse_automatic": "Konwersja jest automatycznie odwracana przy zapisie do PLC.",
       "titles": {
-        "sensor_value": "Konwersja wartości czujnika",
-        "number_value": "Konwersja wartości liczbowej",
-        "select_value": "Konwersja wartości wyboru",
-        "sync_value": "Konwersja wartości synchronizowanej",
+        "sensor_value": "Konwersja",
+        "number_value": "Konwersja",
+        "select_value": "Konwersja",
+        "sync_value": "Konwersja",
         "brightness": "Konwersja jasności",
         "position": "Konwersja pozycji",
-        "tilt": "Konwersja nachylenia",
-        "cover_status": "Konwersja stanu osłony",
-        "current_temperature": "Konwersja bieżącej temperatury",
-        "target_temperature": "Konwersja temperatury docelowej",
-        "preset_mode": "Konwersja trybu ustawień",
-        "hvac_status": "Konwersja stanu HVAC"
+        "tilt": "Konwersja przechylenia",
+        "cover_status": "Konwersja stanów",
+        "current_temperature": "Konwersja temperatury",
+        "target_temperature": "Konwersja temperatury zadanej",
+        "preset_mode": "Konwersja trybów pracy",
+        "hvac_status": "Konwersja stanów"
       },
       "directions": {
         "title": "Kierunki",
-        "read": "Wartość odczytana ze sterownika PLC jest konwertowana przed wyświetleniem w Home Assistant.",
-        "write": "Wartość Home Assistant jest konwertowana przed zapisaniem w sterowniku PLC.",
-        "bidirectional_distinct": "Dotyczy odczytu z adresu stanu i zapisu pod adres polecenia.",
-        "bidirectional_same": "Konwersja jest stosowana w obu kierunkach dla tego samego adresu PLC."
+        "read": "Wartość odczytana z PLC jest konwertowana przed wyświetleniem w Home Assistant.",
+        "write": "Wartość Home Assistant jest konwertowana przed zapisaniem do PLC.",
+        "bidirectional_distinct": "Odczyt z adresu stanu, zapis pod adres zapisu.",
+        "bidirectional_same": "Konwersja dla tego samego adresu działa w obu kierunkach."
       },
-      "clamp_description": "Wartości poniżej lub powyżej granic są w obu kierunkach ustawiane odpowiednio na minimum lub maksimum.",
-      "clamp_preview": "Ograniczanie jest aktywne dla wyników odczytu i zapisu; podgląd jest lokalny i nigdy nie zapisuje do PLC.",
-      "result_clamped": "Wynik ograniczony",
-      "clamped_min": "Wartość ograniczona do skonfigurowanego minimum",
-      "clamped_max": "Wartość ograniczona do skonfigurowanego maksimum",
-      "clamped_summary": "Ograniczona",
+      "clamp_description": "Limitowanie ustawia wartości poniżej lub powyżej granic odpowiednio na minimum lub maksimum, w obu kierunkach.",
+      "clamp_preview": "Limitowanie odczytu i zapisu, podgląd lokalny bez zapisu do PLC.",
+      "result_clamped": "Wynik z limitem",
+      "clamped_min": "Limit dolny",
+      "clamped_max": "Limit górny",
+      "clamped_summary": "Limit",
       "ha_range": "Zakres Home Assistant",
       "ha_fixed_range": "0–255 (stały)",
-      "brightness_range_description": "Jasność Home Assistant zawsze używa zakresu 0–255.",
-      "brightness_value_clamped": "Wartości jasności spoza 0–255 są ograniczane.",
-      "brightness_incompatible": "Jasność Home Assistant zawsze używa zakresu 0–255.",
+      "brightness_range_description": "Jasność w Home Assistant ma zakres 0–255.",
+      "brightness_value_clamped": "Jasność poza zakresem 0–255 jest limitowana.",
+      "brightness_incompatible": "Jasność Home Assistant ma zakres 0–255 i jest limitowana.",
       "channels": {
         "sensor_value": "Wartość",
         "number_value": "Wartość",
@@ -1530,39 +1530,39 @@
         "sync_value": "Wartość",
         "brightness": "Jasność",
         "position": "Pozycja",
-        "tilt": "Nachylenie",
-        "cover_status": "Stan osłony",
-        "current_temperature": "Bieżąca temperatura",
-        "target_temperature": "Temperatura docelowa",
+        "tilt": "Przechylenie",
+        "cover_status": "Stan",
+        "current_temperature": "Temperatura",
+        "target_temperature": "Temperatura zadana",
         "preset_mode": "Tryb ustawień",
-        "hvac_status": "Stan HVAC"
+        "hvac_status": "Stan"
       },
       "expression_help": "Użyj `value` jako wartości wejściowej. Dostępne są operatory `+`, `-`, `*`, `/`, `//`, `%` oraz funkcje `round`, `min`, `max`, `abs`, `int`, `float`, `clamp`.",
-      "expression_read_direction": "Wyrażenie odczytu konwertuje PLC → Home Assistant.",
-      "expression_write_direction": "Wyrażenie zapisu konwertuje Home Assistant → PLC.",
-      "expression_separate": "Gdy dostępne są oba kierunki, wyrażenia muszą być skonfigurowane oddzielnie. Wyrażenie odwrotne nie jest obliczane automatycznie.",
+      "expression_read_direction": "Odczyt, konwersja PLC → Home Assistant.",
+      "expression_write_direction": "Zapis, konwersja Home Assistant → PLC.",
+      "expression_separate": "Konwersja odczytu i zapisu musi być skonfigurowana oddzielnie. Wyrażenie odwrotne nie jest obliczane automatycznie.",
       "syntax_examples": "Składnia i przykłady",
-      "example_read": "Konwersja odczytu",
-      "example_write": "Odwrotna konwersja zapisu",
-      "example_clamp": "Ograniczenie wyniku",
+      "example_read": "Odczyt",
+      "example_write": "Zapis",
+      "example_clamp": "Limitowanie",
       "example_round": "Zaokrąglanie",
       "expression_safety": "Szablony, atrybuty, indeksowanie, importy i wywołania funkcji innych niż wymienione są niedozwolone.",
-      "enum_map": "Mapowanie enum",
-      "plc_value": "Wartość PLC",
-      "ha_state": "Stan Home Assistant",
-      "add_state": "Dodaj stan",
+      "enum_map": "Mapowanie",
+      "plc_value": "Wartość",
+      "ha_state": "Tekst",
+      "add_state": "Dodaj",
       "enum_states": "{count} stanów",
-      "enum_help": "Mapuje dyskretne całkowite kody PLC na stany tekstowe. Klasa urządzenia enum jest ustawiana automatycznie.",
-      "enum_unavailable": "Mapowanie Enum jest niedostępne, ponieważ ten adres nie używa całkowitego typu danych PLC.",
+      "enum_help": "Mapowanie zamienia wartości liczbowe na tekst. Klasa urządzenia jest ustawiana automatycznie.",
+      "enum_unavailable": "Mapowanie jest niedostępne, ponieważ ten adres nie używa całkowitego typu danych.",
       "errors": {
-        "value_required": "Wartość PLC jest wymagana.",
-        "value_integer": "Wartość PLC musi być liczbą całkowitą.",
-        "value_duplicate": "Wartość PLC jest zduplikowana.",
-        "label_required": "Stan Home Assistant jest wymagany.",
-        "label_duplicate": "Stan Home Assistant jest zduplikowany.",
+        "value_required": "Wartość jest wymagana.",
+        "value_integer": "Wartość musi być liczbą całkowitą.",
+        "value_duplicate": "Wartość jest zduplikowana.",
+        "label_required": "Tekst jest wymagany.",
+        "label_duplicate": "Tekst jest zduplikowany.",
         "mapping_required": "Wymagane jest co najmniej jedno mapowanie.",
-        "datatype_incompatible": "Typ danych PLC nie jest zgodny z enum_map.",
-        "unmapped": "Wartość PLC nie jest zmapowana."
+        "datatype_incompatible": "Typ danych jest niezgodny z mapą.",
+        "unmapped": "Wartość nie jest zmapowana."
       },
       "action": "Akcja"
     },
