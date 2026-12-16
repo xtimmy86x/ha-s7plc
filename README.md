@@ -52,14 +52,14 @@ Take our short voluntary survey and help us understand which PLC models and firm
 ## Features
 
 - ⚡ **Direct PLC communication** over S7 protocol via `pys7`
-- 🧩 **Multiple entity types**: `light`, `dimmer light`, `switch`, `cover`, `button`, `binary_sensor`, `sensor`, `number`, `select`, `text`, `climate`, alarm groups, and Entity Sync
+- 🧩 **Multiple entity types**: `light` (on/off, dimmer, RGB/RGBW), `switch`, `cover`, `button`, `binary_sensor`, `sensor`, `number`, `select`, `text`, `time`, `climate`, alarm groups, and Entity Sync
 - 🔌 **Dual connection modes**: Rack/Slot or TSAP addressing
 - 🟦 **LOGO! aware**: Use LOGO! names such as `I1`, `AQ2` or `VW10` on LOGO! 0BA7, LOGO! 8 and LOGO! 9
 - 🧮 **Value conversions**: Multipliers, linear scales, enumerations and custom expressions between raw PLC values and Home Assistant
 - 🪶 **Lightweight**: Minimal overhead, no broker/services required
 - 🛠️ **Full UI configuration**: Set up and manage entirely from Home Assistant's UI
 - 🖥️ **Native side panel**: Manage every PLC entity from the Home Assistant sidebar with visual and YAML editors, live states, and validation
-- 🕒 **Schedule dashboard card**: Edit BCD WORD or HHMM on/off times with a visual card editor, automatically loaded with the integration ([guide](docs/schedule-card.md))
+- 🕒 **Schedule dashboard card**: Edit native Time, BCD WORD or HHMM on/off times with a visual card editor, automatically loaded with the integration ([guide](docs/schedule-card.md))
 - 🔍 **Optional auto-discovery**: Pre-populates PLCs found on your local network
 - 📄 **S7 STRING and WSTRING support** for text sensors and text entities
 - 🚨 **Alarm groups**: Monitor up to 8192 alarm bits with one sensor, with descriptions imported from CSV
@@ -105,7 +105,7 @@ glance. See the **[Side Panel Guide](docs/sidepanel.md)**.
 - **Siemens S7 PLC** (S7-1200/1500/300/400) or **LOGO!** controller (0BA7, LOGO! 8 / 0BA8, LOGO! 9) reachable over ISO-on-TCP (TCP port 102)
 - The addresses of the PLC data you want to use (for example `DB1,X0.0`)
 
-`pyS7` is installed automatically by Home Assistant.
+**pyS7 3.2.0** is installed automatically by Home Assistant.
 
 **Before you start, on the PLC:**
 
@@ -190,7 +190,7 @@ Comprehensive documentation is available in the [`docs/`](docs/README.md) direct
 | [First installation](docs/getting-started.md) | Step-by-step setup guide |
 | [Connection Types](docs/configuration.md#connection-types) | Rack/Slot vs TSAP addressing |
 | [Connection Settings](docs/configuration.md#connection-settings-reference) | Every connection field, with defaults and ranges |
-| [Entity Types](docs/configuration.md#entity-type-details) | Switch, Light, Dimmer Light, Cover, Sensor, Number, Select, Text, Climate, Entity Sync, Alarm Group |
+| [Entity Types](docs/configuration.md#entity-type-details) | Switch, Light, Dimmer Light, RGB/RGBW Light, Cover, Sensor, Number, Select, Text, Time, Climate, Entity Sync, Alarm Group |
 | [S7 PLC Side Panel](docs/sidepanel.md) | Visual/YAML editing, validation, live status, and multi-PLC selection |
 | [Value Conversions](docs/value-conversions.md) | Read/write scaling, clamping, and custom expressions |
 | [State Sync](docs/advanced-features.md#state-synchronization) | Bidirectional synchronization for physical controls |
@@ -211,11 +211,13 @@ Comprehensive documentation is available in the [`docs/`](docs/README.md) direct
 | **Sensor** | ✅ | ❌ | Numeric types, strings, value conversions, enumerations, precision |
 | **Switch** | ✅ | ✅ | State sync, pulse command mode, separate state/command addresses |
 | **Light (On/Off)** | ✅ | ✅ | State sync, pulse command mode, separate state/command addresses |
+| **RGB / RGBW Light** | ✅ | ✅ | Master brightness, color picker and optional per-channel PLC feedback |
 | **Dimmer Light** | ✅ | ✅ | Brightness control, configurable scale, optional actuator relay |
 | **Cover** | ✅ | ✅ | Open/close, position (0–100%) or single-button control, stop, tilt, limit-switch and status-word feedback |
 | **Button** | ❌ | ✅ | Pulse output with configurable duration (0.1-60s, supports decimals) |
 | **Number** | ✅ | ✅ | Min/max/step, separate read/write addresses |
 | **Select** | ✅ | ✅ | Map numeric PLC values to named options (modes, fan speeds, etc.) |
+| **[Time](docs/configuration.md#time)** | ✅ | ✅ | Siemens TIME_OF_DAY (TOD) or LOGO! BCD WORD |
 | **Text** | ✅ | ✅ | STRING/WSTRING support, pattern validation, auto-sized limits |
 | **Climate** | ✅ | ✅ | Direct control or setpoint mode, HVAC status feedback |
 | **Entity Sync** | ❌ | ✅ | Monitor any HA entity, write to PLC on change |
@@ -239,6 +241,7 @@ Comprehensive documentation is available in the [`docs/`](docs/README.md) direct
 | Real | `DB1,R4` | IEEE 754 32-bit float |
 | LReal | `DB1,LR8` | IEEE 754 64-bit double precision float |
 | Time | `DB1,TIME0` | Duration, shown in seconds (sensor, number, select) |
+| Time of day | `DB1,TOD0` | Clock time with millisecond precision (time entity, Entity Sync) |
 | String | `DB1,S0.20` | S7 STRING type (Latin-1) |
 | WString | `DB1,WS0.20` | S7 WSTRING type (Unicode UTF-16) |
 
@@ -272,7 +275,7 @@ A: No. Direct S7 protocol communication to PLC.
 A: Siemens devices with ISO-on-TCP (port 102) support: S7-1200, S7-1500, S7-300, S7-400, LOGO! 8 (0BA8) and LOGO! 9 via Rack/Slot, and LOGO! 0BA7 via TSAP.
 
 **Q: Can I write values to the PLC?**  
-A: Yes. `switch`, `light`, `dimmer light`, `cover`, `button`, `number`, `select`, `text`, `climate`, and Entity Sync all support writes, and the `s7plc.write_multi` service writes arbitrary addresses.
+A: Yes. `switch`, `light`, `dimmer light`, `cover`, `button`, `number`, `select`, `text`, `time`, `climate`, and Entity Sync all support writes, and the `s7plc.write_multi` service writes arbitrary addresses.
 
 **Q: Do I need to know PLC programming?**  
 A: Basic knowledge helps. You need to know your data block structure and addresses.

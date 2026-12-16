@@ -60,10 +60,11 @@ this documentation uses them interchangeably.
 | Real | `R`, `REAL` | `DB1,R4` | 32 bits | IEEE 754 floating point |
 | LReal | `LR`, `LREAL` | `DB1,LR8` | 64 bits | IEEE 754 double precision |
 | Time | `TIME` | `DB1,TIME0` | 32 bits | Duration, shown in seconds. Sensor, number and select only; see [TIME durations](configuration.md#siemens-time-durations) |
+| Time of day | `TOD`, `TIME_OF_DAY` | `DB1,TOD0` | 32 bits | Local clock time with millisecond precision. [Time](configuration.md#time) entities and Entity Sync only |
 | String | `S`, `STRING` | `DB1,S0.20` | 2+N bytes | S7 STRING, Latin-1 text |
 | WString | `WS`, `WSTRING` | `DB1,WS0.20` | 4+2N bytes | S7 WSTRING, Unicode UTF-16 text |
 
-Other Siemens types (for example `LTIME`, `DATE`, `TIME_OF_DAY`, `LINT`, arrays
+Other Siemens types (for example `LTIME`, `DATE`, `DATE_AND_TIME`, `LINT`, arrays
 and structures as a whole) are not supported. Read the individual members of a
 structure or array by their own offsets.
 

@@ -39,9 +39,33 @@ changes**. If you have not added a PLC yet, start with the
    - **Brightness Command Address**: `DB5,W12` (writes brightness value to PLC)
    - **Brightness conversion**: linear scale with PLC range `0`–`100` (the PLC works in percent; no conversion is needed if the PLC uses 0–255)
    - **Name**: "Office Desk Lamp"
-3. Save the configuration.
+3. Select **Save changes**.
 
 The dimmer light entity provides a brightness slider in Home Assistant. The integration maps between Home Assistant's 0–255 brightness range and the PLC range of the brightness conversion. Without a **Brightness State Address**, the light acts as a simple on/off light.
+
+### Adding an RGBW Light Entity
+
+1. Open the **S7 PLC Side Panel** and select the PLC.
+2. Select **Lights**, choose **Add light**, set the light type to **RGBW** (or **RGB** without a white channel) and enter:
+   - **State Address**: `DB5,X20.0` (on/off)
+   - **Brightness State Address**: `DB5,B21` (master dimmer)
+   - **Brightness conversion**: linear scale with PLC range `0`–`100` if the dimmer works in percent
+   - **PLC color range**: `0–255` for DMX bytes, or `0–100 %`
+   - **Red / Green / Blue / White command**: `DB5,B22`, `DB5,B23`, `DB5,B24`, `DB5,B25`
+   - **Name**: "Living room RGBW"
+3. Select **Save changes**.
+
+Home Assistant shows one light with a brightness slider and a color picker. Add a **feedback** address to a color only when the PLC reports the value in a different register. Each color and the brightness need their own register. See [RGB and RGBW lights](configuration.md#rgb-and-rgbw-lights).
+
+### Adding a Time Entity
+
+1. Open the **S7 PLC Side Panel** and select the PLC.
+2. Select **Times**, choose **Add time** and enter:
+   - **State Address**: `DB1,TOD0` on an S7 controller (data type **TIME_OF_DAY**), or `VW4` on a LOGO! (BCD hours and minutes)
+   - **Name**: "Morning start"
+3. Select **Save changes**.
+
+The entity appears as `time.*` and can be changed from a dashboard, with the `time.set_value` action, or in the [Schedule Card](schedule-card.md). See [Time](configuration.md#time).
 
 ### Adding a Number Entity
 

@@ -238,12 +238,81 @@ A brightness-controlled light entity using `ColorMode.BRIGHTNESS`. A dimmer ligh
 - **Command Address**: PLC address to write the boolean on/off command (defaults to state address if omitted)
 - **Brightness State Address**: PLC address to read the current brightness level (numeric). **Required to enable dimmer mode**
 - **Brightness Command Address**: PLC address to write the brightness level (defaults to brightness state address if omitted)
-- **Brightness conversion**: Maps the PLC brightness range to Home Assistant's 0–255 range. Set the PLC minimum and maximum, for example 0–100 when the PLC works in percent or 0–27648 for an analog output. See [Brightness value conversions](#brightness-value-conversions)
+- **Brightness conversion**: Maps the PLC brightness range to Home Assistant's 0–255 range. It is optional for registers that already hold 0–255. Set the PLC minimum and maximum, for example 0–100 when the PLC works in percent or 0–27648 for an analog output. A signed byte (`SINT`) requires a conversion that fits −128 to 127. If you choose expressions, enter both the read and write expressions even when one register handles both directions. See [Brightness value conversions](#brightness-value-conversions)
 - **Sync State**: Enable to automatically synchronize external PLC state changes back to the command address (see [Advanced Features](advanced-features.md#state-synchronization)). Applies to the boolean on/off state
 - **Pulse Command Mode**: When enabled, sends a pulse (ON then OFF) instead of a continuous state. Useful for bistable relays or flip-flop circuits. Applies to the boolean on/off state
 - **Single-fire Command Mode**: Writes `True` once when the requested on/off state differs from the read state. The PLC must reset the command bit. No delay or `False` write; mutually exclusive with sync and pulse modes. Disabled by default
 - **OFF Address** (optional, shown in Pulse Command Mode): Set it only if switching off requires a different output. Otherwise leave it empty to keep using one command address. See [pulse control with an OFF address](advanced-features.md#optional-off-pulse-address).
 - **Pulse Duration**: Duration of the pulse in seconds (0.1-60s, default: 0.5s). Used in Pulse Command Mode
+
+#### RGB and RGBW lights
+
+In the panel, choose **Lights → Add light → RGB** or **RGBW**. Home Assistant
+shows one light with a power button, a master brightness slider and a color
+picker. Choose RGBW for fixtures with a separate white channel.
+
+<p align="center">
+  <img src="images/entities/light-type.png" alt="Light type section of the light editor with the On/Off, Dimmable, RGB and RGBW cards" width="800">
+</p>
+
+The **Color channels** section then asks for the **PLC color range** (0–255
+for DMX bytes, 0–100 % for percentages) and one command address per color.
+
+<p align="center">
+  <img src="images/entities/light-color-channels.png" alt="Color channels section with the PLC color range and the red command and feedback addresses" width="800">
+</p>
+
+Configure power and brightness as for a dimmer. For each color, enter the PLC
+command address. The integration reads that same register for feedback unless
+you also set a separate state address. Point feedback at the values updated
+by wall controls so Home Assistant can follow local changes.
+
+Use separate registers for brightness and each color. The command and feedback
+for one channel may use the same typed register or two disjoint registers.
+For example, `DB1,WORD8` and `DB1,WORD9` overlap at byte 9. Keep power and
+availability bits outside these registers. Turning the light off only sends
+the power command and leaves the brightness and color registers unchanged.
+
+For example, this RGBW light uses a percentage master dimmer and four DMX
+component bytes. The red channel has a separate feedback register.
+
+```yaml
+lights:
+  - name: Living room RGBW
+    state_address: "DB1,X0.0"
+    brightness_state_address: "DB1,B1"
+    value_conversions:
+      brightness:
+        type: linear_scale
+        plc_min: 0
+        plc_max: 100
+        ha_min: 0
+        ha_max: 255
+        clamp: true
+    color_scale: 255
+    red_command_address: "DB1,B2"
+    green_command_address: "DB1,B3"
+    blue_command_address: "DB1,B4"
+    white_command_address: "DB1,B5"
+    red_state_address: "DB1,B6"
+```
+
+Omit both white addresses for RGB. Use `color_scale: 100` if the PLC stores all
+color components as percentages. Each component needs its own numeric register
+that covers the selected range. A brightness-only command writes the master
+dimmer and leaves the color components in the PLC. The PLC applies master
+brightness to the fixture.
+
+The entity card in the panel shows the configured light type, and Home
+Assistant offers the brightness slider and the color picker:
+
+<p align="center">
+  <img src="images/entities/light-rgbw-card.png" alt="Light card in the side panel with the RGBW badge" width="760">
+</p>
+
+<p align="center">
+  <img src="images/entities/light-rgbw-more-info.png" alt="Home Assistant light dialog with brightness slider and color presets" width="380">
+</p>
 
 #### Cover (Traditional Open/Close)
 
@@ -419,6 +488,52 @@ same PLC value may be assigned to multiple modes. A status code cannot be assign
 to two different HVAC statuses. The Side Panel rejects ambiguous mappings before
 saving.
 
+#### Time
+
+Choose **Time** in the S7 PLC panel to expose a writable local time of day.
+Use a Siemens DB address such as `DB1,TOD0` or `DB1,TIME_OF_DAY0` for a
+four-byte clock with millisecond precision. For LOGO!, choose a BCD WORD
+such as `VW4`. The panel stores it as `DB1,WORD4` and decodes `0x0630` as
+06:30. Invalid BCD feedback gives an unknown state.
+
+<p align="center">
+  <img src="images/entities/time-editor.png" alt="Time entity editor with a TIME_OF_DAY state address and the current value 06:30:00" width="800">
+</p>
+
+The optional command address defaults to the state address. Separate registers
+must use the same format and must not overlap. The entity displays PLC feedback
+after a write. Reading the PLC never sends a command.
+
+Example from the panel's advanced YAML editor
+
+```yaml
+times:
+  - name: Morning start
+    address: DB1,TOD0
+    command_address: DB1,TOD4
+  - name: Evening stop
+    address: DB1,WORD8
+```
+
+Set a clock from a Home Assistant automation
+
+```yaml
+action: time.set_value
+target:
+  entity_id: time.morning_start
+data:
+  time: "06:30:00"
+```
+
+Use whole seconds in service strings. LOGO! BCD requires zero seconds.
+For millisecond values, [Entity Sync](advanced-features.md#entity-sync)
+can send a time-only state to a TOD address. No timezone conversion or
+PLC system clock adjustment takes place.
+
+Existing Number entities using raw BCD or the `logo_time_bcd` conversion
+keep their IDs and numeric behavior. No migration is required. The
+[Schedule card](schedule-card.md) accepts all three representations.
+
 #### Entity Sync
 
 - **Address**: PLC address where values will be written
@@ -516,8 +631,7 @@ with Home Assistant's time-of-day entity.
   on reads and reversed before conversion to milliseconds on writes.
 
 Use an address such as `DB1,TIME0`. `TIME` is not accepted for entity
-platforms other than sensor, number, and select. Other Siemens temporal datatypes, including `LTIME` and time-of-day
-variants, are not supported.
+platforms other than sensor, number, and select. For a local clock value, use [Time](#time) with `TOD`. The `LTIME` duration type remains unsupported.
 
 ### Value conversion
 

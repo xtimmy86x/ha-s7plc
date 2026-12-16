@@ -117,7 +117,8 @@ The preference is stored in the browser.
 
 ## Finding entities
 
-The category sidebar lists every entity type with its count. Types without
+The category sidebar lists every entity type with its count, from sensors and
+lights to [times](configuration.md#time), Entity Syncs and alarm groups. Types without
 entities are dimmed and grouped at the bottom. On narrower windows the categories
 become a row of chips or a drop-down menu.
 
@@ -220,7 +221,10 @@ without deleting the saved preference. Clearing the device class removes it;
 clearing the unit restores the class default (or no unit when no class is set).
 **Automatic** derives a sensor's state class from its device class; **None**
 explicitly removes the state class. Invalid combinations are rejected before
-saving. TIME entities always use duration and seconds; enum mappings determine
+saving. For a sensor that counts seconds, **Use PLC seconds as a duration**
+sets the duration class and unit in one click (see
+[PLC durations in seconds](value-conversions.md#plc-durations-in-seconds)).
+TIME entities always use duration and seconds; enum mappings determine
 their own metadata. Changes apply to future states and do not migrate historical
 statistics. After changing a quantity or its unit, check Home Assistant's
 statistics tools if existing long-term statistics need correction.
@@ -360,7 +364,10 @@ conversion. See [Value Conversions](value-conversions.md).
 </p>
 
 Switches and lights start with the **command behavior** (direct, synchronized,
-pulse or single-fire control). The cover editor shows only the fields compatible
+pulse or single-fire control). Lights then ask for the **light type**: On/Off,
+Dimmable, RGB or RGBW. RGB and RGBW add a **Color channels** section, and the
+configured type is shown as a badge on the light's card and list row (see
+[RGB and RGBW lights](configuration.md#rgb-and-rgbw-lights)). The cover editor shows only the fields compatible
 with the selected control type, position feedback, movement feedback, stop
 command and (for position covers) tilt. These guided choices are derived from
 existing configuration keys and do not add YAML properties.

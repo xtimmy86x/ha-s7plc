@@ -211,6 +211,20 @@ connection control** is enabled), then follow
    - Remove it temporarily to see the raw value
    - See [Value Conversions](value-conversions.md)
 
+### Time Entity or RGB Light Is Rejected
+
+| Message | What to do |
+|---|---|
+| *Use TOD only with Time or Entity Sync* | `TOD` addresses hold a clock time. For a duration use `TIME` on a sensor or number. |
+| *Select a TOD or a WORD containing a LOGO! BCD time* | A Time entity needs `DBn,TODx` or a BCD `WORD` (LOGO! `VWx`). |
+| *State and command addresses must use the same time format* | Use `TOD` for both or `WORD` for both. |
+| *Enter a command address for every selected color channel* | RGB needs red, green and blue; RGBW also needs white. |
+| *Brightness and color registers must be separate…* | Give brightness and each color its own register. `DB1,WORD8` and `DB1,WORD9` overlap at byte 9. |
+| *Use BIT addresses for power and numeric registers…* | Color and brightness commands must be numeric and writable (DB, M or Q). A `SINT` color register only fits the 0–100 % range. |
+
+A Time entity that shows **Unknown** on a LOGO! holds a value that is not a valid
+BCD time (for example minutes above 59).
+
 ### Binary Sensor Shows Inverted State
 
 **Symptoms**: Binary sensor shows "on" when it should be "off" and vice versa.

@@ -353,9 +353,23 @@ Entity Sync items expose useful diagnostic attributes:
 | `source_last_updated` | Timestamp when source entity last changed |
 | `write_count` | Total number of successful writes since entity creation |
 | `error_count` | Total number of failed write attempts |
-| `entity_sync_type` | Type: `binary` (for BIT addresses) or `numeric` (for other types) |
+| `entity_sync_type` | Type: `binary` (for BIT addresses), `time` (for TOD addresses) or `numeric` (for other types) |
 
 Access these attributes in automations, scripts, or display them on dashboards to monitor Entity Sync performance.
+
+### Sending time-of-day values
+
+To send a local clock time to a Siemens DB, choose a `time.*` entity or a
+time-only `input_datetime` as the source and use `DB2,TOD0` or
+`DB2,TIME_OF_DAY0` as the destination. No value conversion is needed.
+Valid states include `06:30`, `06:30:15` and `06:30:15.250000`. Dates,
+timezone offsets and fractions finer than one millisecond are skipped.
+
+For a LOGO! BCD WORD use the existing [LOGO! time conversion](value-conversions.md).
+Entity Sync sends the source value on connection and after reconnection,
+including when the entry has no polled tags. The diagnostic sensor shows the
+last successful write. For direct PLC feedback and control use a
+[Time entity](configuration.md#time).
 
 ### Data Type Handling
 
@@ -383,7 +397,7 @@ Entity Sync items automatically detect the PLC data type from the address and ha
 - **DINT/DWORD** (`DB#,DW#`): Converts to 32-bit integer (signed DINT, unsigned DWORD)
 - **BYTE** (`DB#,B#`): Converts to unsigned byte (0 to 255)
 
-If the source entity provides a non-numeric state (e.g., "unavailable", "unknown") or an invalid boolean state for BIT addresses, the write is skipped and `error_count` increments. The Entity Sync logs a warning to help with troubleshooting.
+If the source state is invalid for the selected PLC type, Entity Sync skips the write and increments `error_count`.
 
 ### Behavior Notes
 
