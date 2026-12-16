@@ -13,10 +13,10 @@ PLATFORMS = [
     "climate",
 ]
 
-VERSION = "8.1.1"
+VERSION = "8.2.0"
 # Minor 2: entities no longer persist values equal to their platform default.
 CONFIG_ENTRY_MINOR_VERSION = 2
-FRONTEND_BUILD = "20261212.5"
+FRONTEND_BUILD = "20261216.1"
 
 PANEL_URL = "s7plc-config"
 
