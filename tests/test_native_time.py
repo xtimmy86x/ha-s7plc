@@ -152,7 +152,7 @@ async def test_sync_clock_source(mock_coordinator, fake_hass):
         "12:34:56.000001",
     ):
         entity._initial_write_pending = True
-        await entity._async_write_to_plc(State("time.alarm", value))
+        await entity._async_resync(State("time.alarm", value))
         assert not entity._initial_write_pending
     assert not mock_coordinator.write_calls
     await entity._async_write_to_plc(State("time.alarm", "00:00"))

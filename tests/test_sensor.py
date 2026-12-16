@@ -1001,6 +1001,73 @@ async def test_entity_sync_coordinator_update_no_duplicate_tasks(entity_sync_fac
 
 
 @pytest.mark.asyncio
+async def test_entity_sync_retries_if_disconnected_before_resync_starts(
+    entity_sync_factory, mock_coordinator
+):
+    """A queued retry must not block the next reconnect for an unchanged source."""
+    from homeassistant.core import State
+
+    entity = entity_sync_factory("db1,r0", DataType.REAL, coordinator=mock_coordinator)
+    source = State("sensor.test", "0.0")
+    entity.hass.states.get.return_value = source
+    pending = []
+    entity.hass.async_create_task = pending.append
+
+    await entity._async_write_to_plc(source)
+    mock_coordinator.set_connected(False)
+    entity._handle_coordinator_update()
+    mock_coordinator.set_connected(True)
+    entity._handle_coordinator_update()
+    mock_coordinator.set_connected(False)
+    await pending.pop()
+
+    assert not entity._initial_write_pending
+    assert entity._resync_required
+    assert entity._error_count == 1
+    assert len(mock_coordinator.write_calls) == 1
+
+    mock_coordinator.set_connected(True)
+    entity._handle_coordinator_update()
+    entity._handle_coordinator_update()
+    assert len(pending) == 1
+    await pending.pop()
+    assert mock_coordinator.write_calls == [("write_batched", "db1,r0", 0.0)] * 2
+    assert not entity._resync_required
+    assert not entity._initial_write_pending
+
+
+@pytest.mark.asyncio
+async def test_entity_sync_source_event_does_not_release_pending_resync(
+    entity_sync_factory, mock_coordinator
+):
+    """A separate source update must not allow a duplicate coordinator retry."""
+    from homeassistant.core import Event, State
+
+    entity = entity_sync_factory("db1,r0", DataType.REAL, coordinator=mock_coordinator)
+    with patch("custom_components.s7plc.sensor.async_track_state_change_event") as track:
+        await entity.async_added_to_hass()
+    state_changed = track.call_args.args[2]
+    source = State("sensor.test", "10.0")
+    entity.hass.states.get.return_value = source
+    pending = []
+    entity.hass.async_create_task = pending.append
+
+    # The source write fails while the coordinator's own write is still queued.
+    mock_coordinator.set_write_queue(False, True)
+    state_changed(Event("state_changed", {"new_state": source}))
+    entity._handle_coordinator_update()
+    await pending.pop(0)
+    entity._handle_coordinator_update()
+    for task in pending:
+        await task
+
+    assert len(mock_coordinator.write_calls) == 2
+    assert not entity._initial_write_pending
+    assert not entity._resync_required
+    assert entity._write_count == entity._error_count == 1
+
+
+@pytest.mark.asyncio
 async def test_entity_sync_rewrites_boolean_source_after_plc_reconnect(
     entity_sync_factory,
 ):

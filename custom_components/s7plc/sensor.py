@@ -751,19 +751,19 @@ class S7EntitySync(S7BaseEntity, SensorEntity):
                 "unavailable",
             ):
                 self._initial_write_pending = True
-                self.hass.async_create_task(self._async_write_to_plc(source_state))
+                self.hass.async_create_task(self._async_resync(source_state))
 
         super()._handle_coordinator_update()
 
-    async def _async_write_to_plc(self, source_state: State) -> None:
-        """Write value to PLC."""
+    async def _async_resync(self, source_state: State) -> None:
+        """Only the coordinator's write may clear its pending flag."""
         try:
-            await self._write_source_value(source_state)
+            await self._async_write_to_plc(source_state)
         finally:
             self._initial_write_pending = False
 
-    async def _write_source_value(self, source_state: State) -> None:
-        """Convert source state without treating clock times as numbers."""
+    async def _async_write_to_plc(self, source_state: State) -> None:
+        """Convert and write a source state for a change event or a resync."""
         if self._is_binary:
             value = self._parse_binary_value(source_state)
             if value is not None and self._invert_state:
