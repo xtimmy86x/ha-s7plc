@@ -11,10 +11,11 @@ editor, live states and connection diagnostics in one place.
   </picture>
 </p>
 
-> [!IMPORTANT]
-> Entity management through the legacy Entity Options Flow was removed in
-> version **7.0.0**. The Side Panel is the only supported interface for
-> managing entities.
+> [!NOTE]
+> New to the integration? The [Getting Started guide](getting-started.md)
+> covers installation and adding the first PLC. The Side Panel is the only place
+> where entities are managed; the entity editor that existed in the integration
+> options before version 7.0.0 has been removed.
 
 ## Contents
 
@@ -24,7 +25,8 @@ editor, live states and connection diagnostics in one place.
 - [Finding entities](#finding-entities)
 - [Entity cards](#entity-cards)
 - [Adding and editing an entity](#adding-and-editing-an-entity)
-- [Editing several entities at once](#editing-several-entities-at-once)
+- [Selecting several entities](#selecting-several-entities)
+- [Bulk editing](#bulk-editing)
 - [Advanced YAML](#advanced-yaml)
 - [Deleting entities](#deleting-entities)
 - [On a phone](#on-a-phone)
@@ -43,6 +45,7 @@ editor, live states and connection diagnostics in one place.
 | Add an entity | **Add &lt;type&gt;** button (for example **Add sensor**) |
 | Edit an entity | Click its card |
 | Duplicate or delete one entity | <kbd>⋮</kbd> menu on the card |
+| Change one setting on several entities | **Select**, pick the cards, then **Edit selected** |
 | Delete several entities | **Select**, pick the cards, then **Delete selected** |
 | Compact list instead of cards | Grid/list toggle in the toolbar |
 | Every type on one page | **Switch to all-entities view** |
@@ -114,7 +117,8 @@ The preference is stored in the browser.
 
 ## Finding entities
 
-The category sidebar lists every entity type with its count. Types without
+The category sidebar lists every entity type with its count, from sensors and
+lights to [times](configuration.md#time), Entity Syncs and alarm groups. Types without
 entities are dimmed and grouped at the bottom. On narrower windows the categories
 become a row of chips or a drop-down menu.
 
@@ -217,7 +221,10 @@ without deleting the saved preference. Clearing the device class removes it;
 clearing the unit restores the class default (or no unit when no class is set).
 **Automatic** derives a sensor's state class from its device class; **None**
 explicitly removes the state class. Invalid combinations are rejected before
-saving. TIME entities always use duration and seconds; enum mappings determine
+saving. For a sensor that counts seconds, **Use PLC seconds as a duration**
+sets the duration class and unit in one click (see
+[PLC durations in seconds](value-conversions.md#plc-durations-in-seconds)).
+TIME entities always use duration and seconds; enum mappings determine
 their own metadata. Changes apply to future states and do not migrate historical
 statistics. After changing a quantity or its unit, check Home Assistant's
 statistics tools if existing long-term statistics need correction.
@@ -357,7 +364,10 @@ conversion. See [Value Conversions](value-conversions.md).
 </p>
 
 Switches and lights start with the **command behavior** (direct, synchronized,
-pulse or single-fire control). The cover editor shows only the fields compatible
+pulse or single-fire control). Lights then ask for the **light type**: On/Off,
+Dimmable, RGB or RGBW. RGB and RGBW add a **Color channels** section, and the
+configured type is shown as a badge on the light's card and list row (see
+[RGB and RGBW lights](configuration.md#rgb-and-rgbw-lights)). The cover editor shows only the fields compatible
 with the selected control type, position feedback, movement feedback, stop
 command and (for position covers) tilt. These guided choices are derived from
 existing configuration keys and do not add YAML properties.
@@ -416,12 +426,12 @@ Errors are shown in the editor and the existing configuration remains unchanged.
 > Prefer the visual editor unless you understand the stored entity schema:
 > omitted optional YAML keys may remove their previous values.
 
-## Editing several entities at once
+## Selecting several entities
 
 Choose **Select** in the toolbar. Checkboxes appear on the cards and clicking a
 card now selects it instead of opening the editor. The bar at the bottom shows how
 many entities are selected; **Delete selected** removes them after confirmation,
-**Edit selected** opens the [bulk editor](#editing-several-entities), and
+**Edit selected** opens the [bulk editor](#bulk-editing), and
 **Cancel** (or **Done**) leaves selection mode.
 
 <p align="center">
@@ -430,33 +440,7 @@ many entities are selected; **Delete selected** removes them after confirmation,
 
 In the all-entities view you can select entities of different types together.
 
-## Advanced YAML
-
-<p align="center">
-  <img src="images/sidepanel/advanced-yaml.png" alt="Advanced YAML configuration editor with import, export and backup buttons" width="720">
-</p>
-
-**Advanced YAML** in the header edits every entity of the selected PLC in one
-document. The top-level mapping contains one list per entity type (`sensors`,
-`binary_sensors`, `switches`, and so on). Saving validates every item before
-replacing the entity configuration; if any item is invalid, none of the changes
-are applied. Options unrelated to entity lists are retained.
-
-| Button | What it does |
-|---|---|
-| **Import YAML** | Loads a `.yaml`/`.yml` file into the editor. Nothing changes until you choose **Save changes**. |
-| **Export current YAML** | Downloads the document currently shown in the editor. |
-| **Download backup** | Downloads the configuration currently stored in Home Assistant. |
-
-> [!WARNING]
-> Saving replaces **all** entity lists. Export a backup before making bulk
-> changes.
-
-Valid UIDs are retained when restoring to the same config entry. When importing
-into another config entry, or when UIDs are missing or duplicated, safe UIDs are
-generated. The YAML document backs up entities only, not connection settings.
-
-## Editing several entities
+## Bulk editing
 
 1. Choose **Select**, then select the entities. In the all-entities view, the
    selection can span categories; search filters do not add unselected entities.
@@ -529,10 +513,37 @@ entities untouched. Repeated clicks while a request is running do not submit it
 again. Closing the dialog before applying leaves the configuration unchanged.
 
 Area updates, the supported value and metadata changes above, and supported scan
-changes use the live-update path described above. A selection containing scan
+changes use the live-update path described in
+[Adding and editing an entity](#adding-and-editing-an-entity). A selection containing scan
 edits that require reloading causes a single reload for the whole save. An
 unchanged selection performs no update or reload. Editing these settings does
 not issue commands to the PLC.
+
+## Advanced YAML
+
+<p align="center">
+  <img src="images/sidepanel/advanced-yaml.png" alt="Advanced YAML configuration editor with import, export and backup buttons" width="720">
+</p>
+
+**Advanced YAML** in the header edits every entity of the selected PLC in one
+document. The top-level mapping contains one list per entity type (`sensors`,
+`binary_sensors`, `switches`, and so on). Saving validates every item before
+replacing the entity configuration; if any item is invalid, none of the changes
+are applied. Options unrelated to entity lists are retained.
+
+| Button | What it does |
+|---|---|
+| **Import YAML** | Loads a `.yaml`/`.yml` file into the editor. Nothing changes until you choose **Save changes**. |
+| **Export current YAML** | Downloads the document currently shown in the editor. |
+| **Download backup** | Downloads the configuration currently stored in Home Assistant. |
+
+> [!WARNING]
+> Saving replaces **all** entity lists. Export a backup before making bulk
+> changes.
+
+Valid UIDs are retained when restoring to the same config entry. When importing
+into another config entry, or when UIDs are missing or duplicated, safe UIDs are
+generated. The YAML document backs up entities only, not connection settings.
 
 ## Deleting entities
 
@@ -566,14 +577,14 @@ The editor stacks every field in a single column.
 
 ## Side Panel vs. integration options
 
-The initial Config Flow still adds a PLC, and **Settings → Devices & Services →
-S7 PLC → Configure** still opens the Options Flow for connection settings. Neither
-is an entity editor since version 7.0.0.
+A PLC is added from **Settings → Devices & Services → + Add integration**, and
+its connection settings are edited with **Configure** on the PLC entry. Neither
+of them manages entities.
 
 | Function | Interface |
 |----------|-----------|
-| Add a PLC | Initial Config Flow |
-| Modify the connection | Integration **Configure** / Options Flow |
+| Add a PLC | **Settings → Devices & Services → + Add integration** |
+| Modify the connection | **Configure** on the PLC entry |
 | Add or modify entities | Side Panel |
 | Delete entities | Side Panel |
 | Back up and restore entities | Side Panel → Advanced YAML |
@@ -785,8 +796,8 @@ For example, a dashboard Markdown card can show the most recently displayed alar
 ```yaml
 type: markdown
 content: >-
-  {{ state_attr('sensor.plc_profila_fermapiedi_allarmi', 'last_alarm')
-     or 'Nessun allarme ricevuto' }}
+  {{ state_attr('sensor.machine_alarms', 'last_alarm')
+     or 'No alarm received' }}
 ```
 
 ### Reads and limits

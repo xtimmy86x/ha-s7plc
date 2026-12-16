@@ -1,15 +1,28 @@
 # Examples
 
-Practical examples and use cases for the S7 PLC integration.
+Practical examples and use cases for the S7 PLC integration. All entities are
+created in the **S7 PLC** side panel: select the entity type in the category
+list, choose **Add &lt;type&gt;**, fill in the fields and select **Save
+changes**. If you have not added a PLC yet, start with the
+[Getting Started guide](getting-started.md).
+
+## Contents
+
+- [Basic entity configuration](#basic-entity-configuration)
+- [Practical use cases](#practical-use-cases)
+- [Polling interval optimization](#polling-interval-optimization)
+- [Export/import example](#exportimport-example)
+- [Advanced patterns](#advanced-patterns)
+- [Tips and best practices](#tips-and-best-practices)
 
 ## Basic Entity Configuration
 
-**Note**: All examples include a **Name** field for clarity, but this field is optional. If you omit the name, the integration automatically generates one based on the address (e.g., `DB1,X0.0` becomes "DB1 X0 0").
+**Note**: All examples include a **Name** field for clarity, but this field is optional. If you omit the name, the integration automatically generates one based on the address (e.g., `DB1,X0.0` becomes "DB1 X0.0").
 
 ### Adding a Light Entity (On/Off)
 
 1. Open the **S7 PLC Side Panel** from the sidebar and select the PLC.
-2. Open the **Lights** tab, choose **Add**, select **Light (On/Off)**, and enter:
+2. Select **Lights**, choose **Add light**, keep the light type **On/Off**, and enter:
    - **State Address**: `DB1,X0.0` (reads actual lamp status)
    - **Command Address**: `DB1,X0.1` (sends on/off commands)
    - **Name**: "Workshop Main Light"
@@ -18,22 +31,46 @@ Practical examples and use cases for the S7 PLC integration.
 
 ### Adding a Dimmer Light Entity
 
-1. Open the **S7 PLC Side Panel**, select the PLC and appropriate entity tab, then choose **Add**.
-2. Select **Light**, then choose **Dimmer Light** and enter:
+1. Open the **S7 PLC Side Panel** and select the PLC.
+2. Select **Lights**, choose **Add light**, set the light type to **Dimmable** and enter:
    - **State Address**: `DB5,X0.0` (reads boolean on/off state from PLC)
    - **Command Address**: `DB5,X0.1` (writes boolean on/off command to PLC)
    - **Brightness State Address**: `DB5,W10` (reads current brightness from PLC, e.g. 0–100)
    - **Brightness Command Address**: `DB5,W12` (writes brightness value to PLC)
-   - **Brightness Scale**: `100` (PLC uses 0–100 range; set to `255` if your PLC uses 0–255)
+   - **Brightness conversion**: linear scale with PLC range `0`–`100` (the PLC works in percent; no conversion is needed if the PLC uses 0–255)
    - **Name**: "Office Desk Lamp"
-3. Save the configuration.
+3. Select **Save changes**.
 
-The dimmer light entity provides a brightness slider in Home Assistant. The integration maps between Home Assistant's 0–255 brightness range and your PLC's configured scale automatically. Both **Brightness State Address** and **Brightness Scale** are required to enable dimmer mode; without them, the light acts as a simple on/off switch.
+The dimmer light entity provides a brightness slider in Home Assistant. The integration maps between Home Assistant's 0–255 brightness range and the PLC range of the brightness conversion. Without a **Brightness State Address**, the light acts as a simple on/off light.
+
+### Adding an RGBW Light Entity
+
+1. Open the **S7 PLC Side Panel** and select the PLC.
+2. Select **Lights**, choose **Add light**, set the light type to **RGBW** (or **RGB** without a white channel) and enter:
+   - **State Address**: `DB5,X20.0` (on/off)
+   - **Brightness State Address**: `DB5,B21` (master dimmer)
+   - **Brightness conversion**: linear scale with PLC range `0`–`100` if the dimmer works in percent
+   - **PLC color range**: `0–255` for DMX bytes, or `0–100 %`
+   - **Red / Green / Blue / White command**: `DB5,B22`, `DB5,B23`, `DB5,B24`, `DB5,B25`
+   - **Name**: "Living room RGBW"
+3. Select **Save changes**.
+
+Home Assistant shows one light with a brightness slider and a color picker. Add a **feedback** address to a color only when the PLC reports the value in a different register. Each color and the brightness need their own register. See [RGB and RGBW lights](configuration.md#rgb-and-rgbw-lights).
+
+### Adding a Time Entity
+
+1. Open the **S7 PLC Side Panel** and select the PLC.
+2. Select **Times**, choose **Add time** and enter:
+   - **State Address**: `DB1,TOD0` on an S7 controller (data type **TIME_OF_DAY**), or `VW4` on a LOGO! (BCD hours and minutes)
+   - **Name**: "Morning start"
+3. Select **Save changes**.
+
+The entity appears as `time.*` and can be changed from a dashboard, with the `time.set_value` action, or in the [Schedule Card](schedule-card.md). See [Time](configuration.md#time).
 
 ### Adding a Number Entity
 
-1. Open the **S7 PLC Side Panel**, select the PLC and appropriate entity tab, then choose **Add**.
-2. Select **Number** and configure:
+1. Open the **S7 PLC Side Panel** and select the PLC.
+2. Select **Numbers**, choose **Add number** and configure:
    - **Address**: `DB10,I0` (signed INT for temperature setpoint, -32768 to 32767)
    - **Command Address**: Leave blank (uses same address for read/write)
    - **Min**: 15.0
@@ -46,8 +83,8 @@ Note: Use `DB10,I0` for signed INT or `DB10,W0` for unsigned WORD. Any limits th
 
 ### Adding a Binary Sensor
 
-1. Open the **S7 PLC Side Panel**, select the PLC and appropriate entity tab, then choose **Add**.
-2. Select **Binary Sensor** and configure:
+1. Open the **S7 PLC Side Panel** and select the PLC.
+2. Select **Binary sensors**, choose **Add binary sensor** and configure:
    - **Address**: `DB5,X2.3` (door contact)
    - **Device Class**: door
    - **Name**: "Main Entrance Door"
@@ -55,19 +92,18 @@ Note: Use `DB10,I0` for signed INT or `DB10,W0` for unsigned WORD. Any limits th
 
 ### Adding a Sensor
 
-1. Open the **S7 PLC Side Panel**, select the PLC and appropriate entity tab, then choose **Add**.
-2. Select **Sensor** and configure:
+1. Open the **S7 PLC Side Panel** and select the PLC.
+2. Select **Sensors**, choose **Add sensor** and configure:
    - **Address**: `DB20,R100` (REAL for temperature)
    - **Device Class**: temperature
-   - **Value Multiplier**: 1.0 (no scaling needed)
    - **REAL Precision**: 1 (one decimal place)
    - **Name**: "Tank Temperature"
 3. Save the configuration.
 
 ### Adding a Button Entity
 
-1. Open the **S7 PLC Side Panel**, select the PLC and appropriate entity tab, then choose **Add**.
-2. Select **Button** and configure:
+1. Open the **S7 PLC Side Panel** and select the PLC.
+2. Select **Buttons**, choose **Add button** and configure:
    - **Address**: `DB3,X10.5` (pulse output for reset)
    - **Pulse Time**: 1.0 (1 second pulse)
    - **Name**: "System Reset"
@@ -77,9 +113,9 @@ When pressed in Home Assistant, the button sends a 1-second pulse to the PLC add
 
 ### Adding a Text Entity
 
-1. Open the **S7 PLC Side Panel**, select the PLC and appropriate entity tab, then choose **Add**.
-2. Select **Text** and configure:
-   - **Address**: `DB15,S0.20` (STRING with max 20 characters, ASCII)
+1. Open the **S7 PLC Side Panel** and select the PLC.
+2. Select **Texts**, choose **Add text** and configure:
+   - **Address**: `DB15,S0.20` (STRING with max 20 characters, Latin-1)
    - **Command Address**: Leave blank (uses same address)
    - **Pattern**: `^[A-Z0-9 ]{1,20}$` (optional regex for uppercase alphanumeric with spaces)
    - **Name**: "Operator Name"
@@ -89,19 +125,70 @@ The text entity allows reading and writing STRING/WSTRING values from the PLC. M
 
 ### Adding a WString Text Entity (Unicode)
 
-1. Open the **S7 PLC Side Panel**, select the PLC and appropriate entity tab, then choose **Add**.
-2. Select **Text** and configure:
+1. Open the **S7 PLC Side Panel** and select the PLC.
+2. Select **Texts**, choose **Add text** and configure:
    - **Address**: `DB20,WS0.30` (WSTRING with max 30 characters, Unicode UTF-16)
    - **Command Address**: Leave blank (uses same address)
    - **Name**: "Product Description (Multilingual)"
 3. Save the configuration.
 
-**Note**: Use WString (`WS`) for text that contains non-ASCII characters (e.g., Chinese, Arabic, emoji, accented characters). WString uses UTF-16 encoding (2 bytes per character) while String uses ASCII (1 byte per character).
+**Note**: STRING uses Latin-1 (1 byte per character), which covers Western European accented characters. Use WString (`WS`) for any other text (e.g., Chinese, Arabic, `€`, emoji); it uses UTF-16 encoding. The PLC variable must be declared as WSTRING.
+
+### Adding a Climate Entity (Direct Control)
+
+Direct control mode allows Home Assistant to manage heating and cooling outputs while reading the current temperature from the PLC.
+
+1. Open the **S7 PLC Side Panel** and select the PLC.
+2. Select **Climates**, choose **Add climate**, set the control type to **Direct outputs** and configure:
+   - **Current Temperature Address**: `DB20,REAL0` (current room temperature)
+   - **Heating Output Address**: `Q0.0` (relay for heating)
+   - **Cooling Output Address**: `Q0.1` (relay for cooling)
+   - **Heating Action Address**: Leave blank (optional feedback from PLC)
+   - **Cooling Action Address**: Leave blank (optional feedback from PLC)
+   - **Min Temperature**: 15.0
+   - **Max Temperature**: 30.0
+   - **Temperature Step**: 0.5
+   - **Name**: "Living Room Climate"
+3. Save the configuration.
+
+In this mode:
+- Home Assistant reads the current temperature from the PLC
+- Home Assistant calculates when to activate heating or cooling based on the target temperature you set
+- Home Assistant writes boolean values to the heating/cooling outputs
+- The PLC only needs to provide the temperature sensor reading and control the physical relays
+
+This mode is ideal when you want Home Assistant to handle the thermostat logic.
+
+### Adding a Climate Entity (Setpoint Control)
+
+Setpoint control mode allows the PLC to manage heating and cooling autonomously, while Home Assistant only sets the target temperature.
+
+1. Open the **S7 PLC Side Panel** and select the PLC.
+2. Select **Climates**, choose **Add climate**, set the control type to **PLC setpoint** and configure:
+   - **Current Temperature Address**: `DB20,REAL0` (current room temperature)
+   - **Target Temperature Address**: `DB20,REAL4` (setpoint for PLC)
+   - **Preset Mode Address**: Leave blank (optional on/off control)
+   - **HVAC Status Address**: `DB20,W8` (optional – reads actual HVAC status: 0=OFF, 1=HEATING, 2=COOLING)
+   - **Min Temperature**: 15.0
+   - **Max Temperature**: 30.0
+   - **Temperature Step**: 0.5
+   - **Name**: "Bedroom Climate"
+3. Save the configuration.
+
+In this mode:
+- Home Assistant reads the current temperature from the PLC
+- Home Assistant reads the current setpoint from the PLC
+- When you change the temperature in Home Assistant, it writes the new setpoint to the PLC
+- The PLC manages all heating/cooling logic autonomously
+- Optionally, you can use the Preset Mode Address to enable/disable the climate control on the PLC
+- If **HVAC Status Address** is configured, the displayed HVAC action (heating/cooling/idle) reflects the real PLC status. Otherwise, the action is inferred from the temperature comparison
+
+This mode is ideal when the PLC already has climate control logic implemented and you just want to monitor and adjust the setpoint from Home Assistant.
 
 ### Removing an Entity
 
-1. Open the **S7 PLC Side Panel** and select the PLC and entity-type tab.
-2. Use the delete button on an entity card, or select multiple cards for batch deletion.
+1. Open the **S7 PLC Side Panel** and select the PLC and the entity type.
+2. Use **Delete** in the card's **⋮** menu, or choose **Select**, pick several cards and use **Delete selected**.
 3. Confirm the deletion; the integration reloads automatically.
 
 ## Practical Use Cases
@@ -124,11 +211,10 @@ The text entity allows reading and writing STRING/WSTRING values from the PLC. M
 **Scenario**: HVAC system with temperature setpoint control.
 
 **Configuration**:
+- **Entity Type**: Sensor
 - **Address**: `DB10,R50` (REAL for current temperature reading)
 - **Device Class**: temperature
-- **Value Multiplier**: 1.0
 - **REAL Precision**: 1
-- **Entity Type**: Sensor
 - **Name**: "Room Temperature"
 
 **Setpoint configuration**:
@@ -147,7 +233,6 @@ The text entity allows reading and writing STRING/WSTRING values from the PLC. M
 **Configuration**:
 - **Address**: `DB50,LR0` (LREAL for high-precision sensor, 64-bit)
 - **Device Class**: temperature
-- **Value Multiplier**: 1.0
 - **REAL Precision**: 4 (four decimal places)
 - **Entity Type**: Sensor
 - **Name**: "Lab Temperature (High Precision)"
@@ -166,7 +251,7 @@ Light 3: State=DB2,X0.2, Command=DB2,X1.2, Sync=Yes
 ...
 ```
 
-Use **Add** in the Lights tab for each light, changing the address and name as needed.
+Create the first light, then use **Duplicate entity** in its **⋮** menu and change the addresses and the name.
 
 ### Weather Data to PLC
 
@@ -197,13 +282,31 @@ Production power data is automatically sent to the PLC for energy monitoring and
 **Scenario**: Tank level sensor outputs 0-27648 for 0-100% level.
 
 **Configuration**:
-- **Address**: `DB15,W50` (INT/Word from level sensor)
-- **Value Multiplier**: 0.00362 (27648 / 100 = 276.48, so 1/276.48 ≈ 0.00362)
+- **Entity Type**: Sensor
+- **Address**: `DB15,I50` (INT from the analog input)
+- **Value conversion**: linear scale, PLC range `0`–`27648`, Home Assistant range `0`–`100`
 - **Device Class**: None
 - **Unit**: %
 - **Name**: "Storage Tank Level"
 
-Home Assistant displays the level as 0-100% directly.
+Home Assistant displays the level as 0-100% directly. In YAML mode the same
+conversion is:
+
+```yaml
+name: Storage Tank Level
+address: DB15,I50
+unit_of_measurement: "%"
+value_conversions:
+  value:
+    type: linear_scale
+    plc_min: 0
+    plc_max: 27648
+    ha_min: 0
+    ha_max: 100
+```
+
+See [Value Conversions](value-conversions.md) for multipliers, expressions and
+enumerations.
 
 ### Door Access Control
 
@@ -227,7 +330,8 @@ Home Assistant displays the level as 0-100% directly.
 **Scenario**: Track production units manufactured.
 
 **Configuration**:
-- **Address**: `DB50,DW100` (DINT for counter)
+- **Entity Type**: Sensor
+- **Address**: `DB50,DI100` (DINT for counter)
 - **Device Class**: None
 - **Name**: "Production Units Today"
 
@@ -260,6 +364,23 @@ Create automations to notify when emergency stop is activated.
 
 The integration automatically manages the timing and state transitions.
 
+### Position-Based Roller Shutter
+
+**Scenario**: Motorized blinds with 0–100% position control and stop capability.
+
+**Configuration**:
+- **Entity Type**: Cover, control type **Position 0–100%**
+- **Position State Address**: `DB25,W0` (current position, 0–100)
+- **Position Command Address**: `DB25,W2` (target position)
+- **Invert Position**: No
+- **Device Class**: shutter
+- **Name**: "Living Room Blinds"
+
+Features:
+- Drag the position slider to set any target between 0% (closed) and 100% (open)
+- **Stop** writes the current actual position to the target register, halting movement immediately
+- Open/Close buttons set position to 100% / 0% respectively
+
 ## Polling Interval Optimization
 
 ### Fast Critical Alarms
@@ -288,7 +409,7 @@ For values that change rarely:
 
 ```
 Sensor: Total Production Count
-Address: DB50,DW0
+Address: DB50,DI0
 Scan Interval: 10.0 (10 seconds)
 ```
 
@@ -299,19 +420,19 @@ Scan Interval: 10.0 (10 seconds)
 ### Exporting Your Entity Configuration
 
 1. Open **Advanced YAML** in the Side Panel for the source PLC.
-2. Select **Export YAML** and store the downloaded entity backup safely.
+2. Select **Download backup** and store the downloaded file safely.
 
-### Importing to Another Config Entry
+### Importing to Another PLC Entry
 
-1. Install the integration and complete the initial PLC connection Config Flow.
+1. Install the integration and add the target PLC.
 2. Open **Advanced YAML** in the Side Panel for the target PLC.
 3. Select **Import YAML** and choose the backup file.
 4. Review the editor. Home Assistant is unchanged until you select **Save changes**.
 5. Save only when ready: the complete entity lists are replaced atomically, while
    non-entity options are preserved. Invalid entities prevent the entire save.
 
-Valid UIDs are retained when restoring to the same Config Entry. For another
-Config Entry, or for missing or duplicate UIDs, the integration generates safe
+Valid UIDs are retained when restoring to the same PLC entry. For another
+entry, or for missing or duplicate UIDs, the integration generates safe
 UIDs. This YAML backup contains entities only and does not restore the PLC
 connection.
 
@@ -321,7 +442,7 @@ connection.
 
 Combine entities for complete control:
 
-**Read PLC value** (Number entity):
+**Read PLC value** (Sensor entity):
 ```
 Address: DB10,R50
 Name: PLC Temperature Reading
@@ -344,12 +465,12 @@ Sensor: DB30,R0 → sensor.tank_level
 **Control valve based on level** (automation in HA):
 ```yaml
 automation:
-  - trigger:
-      - platform: numeric_state
+  - triggers:
+      - trigger: numeric_state
         entity_id: sensor.tank_level
         above: 80
-    action:
-      - service: switch.turn_off
+    actions:
+      - action: switch.turn_off
         target:
           entity_id: switch.fill_valve
 ```
@@ -360,74 +481,6 @@ Address: DB30,X10.0
 Source Entity: switch.fill_valve
 Name: Fill Valve Command Writer
 ```
-
-### Adding a Climate Entity (Direct Control)
-
-Direct control mode allows Home Assistant to manage heating and cooling outputs while reading the current temperature from the PLC.
-
-1. Open the **S7 PLC Side Panel**, select the PLC and appropriate entity tab, then choose **Add**.
-2. Select **Climate**, then choose **Climate (Direct Control)** and configure:
-   - **Current Temperature Address**: `DB20,REAL0` (current room temperature)
-   - **Heating Output Address**: `Q0.0` (relay for heating)
-   - **Cooling Output Address**: `Q0.1` (relay for cooling)
-   - **Heating Action Address**: Leave blank (optional feedback from PLC)
-   - **Cooling Action Address**: Leave blank (optional feedback from PLC)
-   - **Min Temperature**: 15.0
-   - **Max Temperature**: 30.0
-   - **Temperature Step**: 0.5
-   - **Name**: "Living Room Climate"
-3. Save the configuration.
-
-In this mode:
-- Home Assistant reads the current temperature from the PLC
-- Home Assistant calculates when to activate heating or cooling based on the target temperature you set
-- Home Assistant writes boolean values to the heating/cooling outputs
-- The PLC only needs to provide the temperature sensor reading and control the physical relays
-
-This mode is ideal when you want Home Assistant to handle the thermostat logic.
-
-### Adding a Climate Entity (Setpoint Control)
-
-Setpoint control mode allows the PLC to manage heating and cooling autonomously, while Home Assistant only sets the target temperature.
-
-1. Open the **S7 PLC Side Panel**, select the PLC and appropriate entity tab, then choose **Add**.
-2. Select **Climate**, then choose **Climate (Setpoint Control)** and configure:
-   - **Current Temperature Address**: `DB20,REAL0` (current room temperature)
-   - **Target Temperature Address**: `DB20,REAL4` (setpoint for PLC)
-   - **Preset Mode Address**: Leave blank (optional on/off control)
-   - **HVAC Status Address**: `DB20,W8` (optional – reads actual HVAC status: 0=OFF, 1=HEATING, 2=COOLING)
-   - **Min Temperature**: 15.0
-   - **Max Temperature**: 30.0
-   - **Temperature Step**: 0.5
-   - **Name**: "Bedroom Climate"
-3. Save the configuration.
-
-In this mode:
-- Home Assistant reads the current temperature from the PLC
-- Home Assistant reads the current setpoint from the PLC
-- When you change the temperature in Home Assistant, it writes the new setpoint to the PLC
-- The PLC manages all heating/cooling logic autonomously
-- Optionally, you can use the Preset Mode Address to enable/disable the climate control on the PLC
-- If **HVAC Status Address** is configured, the displayed HVAC action (heating/cooling/idle) reflects the real PLC status. Otherwise, the action is inferred from the temperature comparison
-
-This mode is ideal when the PLC already has climate control logic implemented and you just want to monitor and adjust the setpoint from Home Assistant.
-
-### Position-Based Roller Shutter
-
-**Scenario**: Motorized blinds with 0–100% position control and stop capability.
-
-**Configuration**:
-- **Entity Type**: Cover (Position-based)
-- **Position State Address**: `DB25,W0` (current position, 0–100)
-- **Position Command Address**: `DB25,W2` (target position)
-- **Invert Position**: No
-- **Device Class**: shutter
-- **Name**: "Living Room Blinds"
-
-Features:
-- Drag the position slider to set any target between 0% (closed) and 100% (open)
-- **Stop** writes the current actual position to the target register, halting movement immediately
-- Open/Close buttons set position to 100% / 0% respectively
 
 ## Tips and Best Practices
 

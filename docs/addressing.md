@@ -1,95 +1,127 @@
 # S7 Addressing Reference
 
-This guide covers all supported addressing formats for Siemens S7 PLCs.
+Every entity points to PLC data through an **absolute address**: a memory area,
+a data type and a byte offset. This page describes the address syntax accepted
+by the integration.
 
-## Standard S7 Absolute Addressing
+> [!TIP]
+> You do not have to type addresses by hand. The entity editor has a **guided**
+> address builder that composes the address from drop-down choices. See
+> [Address fields](sidepanel.md#address-fields).
 
-Use standard S7 absolute addressing for all entity configurations:
+## Contents
 
-| Type                     | Example          | Size       | Range / Description                      |
-|--------------------------|------------------|------------|------------------------------------------|
-| Bit (boolean)            | `DB1,X0.0`       | 1 bit      | Boolean (0/1, false/true)                |
-| Byte (unsigned)          | `DB1,B0`         | 8 bits     | 0 to 255                                 |
-| USInt (unsigned)         | `DB1,USINT0`     | 8 bits     | 0 to 255 (USINT)                         |
-| SInt (signed)            | `DB1,SINT0`      | 8 bits     | -128 to 127 (SINT)                       |
-| Char                     | `DB1,C0`         | 8 bits     | Single Latin-1 character                 |
-| Word (unsigned)          | `DB1,W2`         | 16 bits    | 0 to 65535 (WORD)                        |
-| Int (signed)             | `DB1,I2`         | 16 bits    | -32768 to 32767 (INT)                    |
-| DWord (unsigned)         | `DB1,DW4`        | 32 bits    | 0 to 4294967295 (DWORD)                  |
-| DInt (signed)            | `DB1,DI4`        | 32 bits    | -2147483648 to 2147483647 (DINT)         |
-| Real (IEEE 754)          | `DB1,R4`         | 32 bits    | 32-bit floating point                    |
-| LReal (IEEE 754)         | `DB1,LR8`        | 64 bits    | 64-bit floating point (double precision) |
-| String (S7)              | `DB1,S0.20`      | 2+N bytes  | Text (S7 STRING, Latin-1)                |
-| WString (S7 Wide String) | `DB1,WS0.20`     | 4+2N bytes | Text (S7 WSTRING, Unicode UTF-16)        |
+- [Address format](#address-format)
+- [Data types](#data-types)
+- [Inputs, outputs and flags](#inputs-outputs-and-flags)
+- [Addressing rules](#addressing-rules)
+- [Important notes](#important-notes)
+- [LOGO! addressing](#logo-addressing)
+- [Finding the right address](#finding-the-right-address)
+- [Common mistakes](#common-mistakes)
+
+## Address format
+
+A data block address has this form:
+
+```text
+DB<number>,<type><offset>[.<bit or length>]
+```
+
+| Part | Meaning | Example |
+|---|---|---|
+| `DB<number>` | Data block number | `DB1` |
+| `<type>` | Data type identifier | `X`, `INT`, `REAL` |
+| `<offset>` | Byte offset inside the data block | `0`, `12` |
+| `.<bit>` | Bit number 0–7, for bits only | `.3` |
+| `.<length>` | Maximum length, for strings only | `.20` |
+
+Examples: `DB1,X0.3` is bit 3 of byte 0 in DB1; `DB5,REAL12` is a REAL starting
+at byte 12 of DB5; `DB2,S10.20` is a 20-character STRING at byte 10 of DB2.
+
+Addresses are not case sensitive.
+
+## Data types
+
+Each type has a short and a long identifier. Both are accepted and equivalent;
+this documentation uses them interchangeably.
+
+| S7 type | Identifiers | Example | Size | Range / description |
+|---|---|---|---|---|
+| Bool | `X` | `DB1,X0.0` | 1 bit | `false` / `true` |
+| Byte | `B`, `BYTE` | `DB1,B0` | 8 bits | 0 to 255 |
+| USInt | `USINT`, `USI` | `DB1,USINT0` | 8 bits | 0 to 255 |
+| SInt | `SINT`, `SI` | `DB1,SINT0` | 8 bits | -128 to 127 |
+| Char | `C`, `CHAR` | `DB1,C0` | 8 bits | Single Latin-1 character |
+| Word | `W`, `WORD` | `DB1,W2` | 16 bits | 0 to 65535 |
+| Int | `I`, `INT` | `DB1,I2` | 16 bits | -32768 to 32767 |
+| DWord | `DW`, `DWORD` | `DB1,DW4` | 32 bits | 0 to 4294967295 |
+| DInt | `DI`, `DINT` | `DB1,DI4` | 32 bits | -2147483648 to 2147483647 |
+| Real | `R`, `REAL` | `DB1,R4` | 32 bits | IEEE 754 floating point |
+| LReal | `LR`, `LREAL` | `DB1,LR8` | 64 bits | IEEE 754 double precision |
+| Time | `TIME` | `DB1,TIME0` | 32 bits | Duration, shown in seconds. Sensor, number and select only; see [TIME durations](configuration.md#siemens-time-durations) |
+| Time of day | `TOD`, `TIME_OF_DAY` | `DB1,TOD0` | 32 bits | Local clock time with millisecond precision. [Time](configuration.md#time) entities and Entity Sync only |
+| String | `S`, `STRING` | `DB1,S0.20` | 2+N bytes | S7 STRING, Latin-1 text |
+| WString | `WS`, `WSTRING` | `DB1,WS0.20` | 4+2N bytes | S7 WSTRING, Unicode UTF-16 text |
+
+Other Siemens types (for example `LTIME`, `DATE`, `DATE_AND_TIME`, `LINT`, arrays
+and structures as a whole) are not supported. Read the individual members of a
+structure or array by their own offsets.
+
+## Inputs, outputs and flags
+
+Besides data blocks, the process image and the flag (merker) memory can be
+addressed directly. The German mnemonics `E` (input) and `A` (output) are also
+accepted.
+
+| Area | Bit | Byte | Word (unsigned) | Int (signed) | DWord | DInt | Real |
+|---|---|---|---|---|---|---|---|
+| Inputs | `I0.0` | `IB0` | `IW0` | `II0` | `ID0` | `IDI0` | `IR0` |
+| Outputs | `Q0.0` | `QB0` | `QW0` | `QI0` | `QD0` | `QDI0` | `QR0` |
+| Flags | `M0.0` | `MB0` | `MW0` | `MI0` | `MD0` | `MDI0` | `MR0` |
+
+`TIME` is available in data blocks only.
+
+> [!NOTE]
+> Inputs are overwritten by the PLC at every cycle, so writing to them has no
+> lasting effect. Outputs written from Home Assistant are overwritten as well if
+> the PLC program assigns them. For commands, prefer a flag or a data block bit
+> that the PLC program evaluates.
+
+On a LOGO! entry, names such as `I1`, `Q1` and `M1` are LOGO! elements, not S7
+areas. See [LOGO! addressing](#logo-addressing).
 
 ## Addressing Rules
 
-### Data Block Notation
+### Offsets
 
-All addresses must reference a Data Block (DB):
-- Format: `DB<number>,<type><offset>[.<bit>]`
-- DB number: 1-65535
-- Offset: byte position in the DB
-- Bit: 0-7 (only for bit addresses)
+Always take the offset from the **Offset** column of the data block in the PLC
+project:
 
-### Type Identifiers
+- Bits, bytes and characters can be at any byte.
+- In a standard (non-optimized) data block, the PLC places every multi-byte
+  value (`WORD`, `INT`, `DWORD`, `DINT`, `REAL`, `LREAL`, `TIME`, strings) at an
+  **even** byte offset. An odd offset for one of these types is almost always a
+  mistake.
+- A STRING occupies its declared length plus 2 header bytes; a WSTRING occupies
+  twice its declared length plus 4 header bytes.
 
-- `X` = Bit/Boolean
-- `B` = Byte (unsigned, 0-255)
-- `USINT` (or `USI`) = USInt (unsigned 8-bit, 0-255)
-- `SINT` (or `SI`) = SInt (signed 8-bit, -128-127)
-- `C` = Char (single Latin-1 character)
-- `W` = Word (unsigned 16-bit, 0-65535)
-- `I` = Int (signed 16-bit, -32768 to 32767)
-- `DW` = Double Word (unsigned 32-bit, 0-4294967295)
-- `DI` = Double Int (signed 32-bit, -2147483648 to 2147483647)
-- `R` = Real (IEEE 754 32-bit floating point)
-- `LR` = LReal (IEEE 754 64-bit floating point, double precision)
-- `S` = String (format: `S<offset>.<length>`, Latin-1 text)
-- `WS` = WString (format: `WS<offset>.<length>`, Unicode UTF-16 text)
+A value read from the wrong offset, or with the wrong type, is not rejected by
+the PLC: it simply produces a meaningless number.
 
-**Note**: Use `W` for unsigned 16-bit (WORD) and `I` for signed 16-bit (INT). Similarly, use `DW` for unsigned 32-bit (DWORD) and `DI` for signed 32-bit (DINT). The integration correctly handles the different representations.
+### Signed vs unsigned integers
 
-### Offset Alignment
+Choose the identifier that matches the data type declared in the PLC:
 
-Choose the correct **offset** and **type** based on your PLC data block layout:
+| Size | Unsigned | Signed |
+|---|---|---|
+| 8 bits | `B` / `USINT` (0 to 255) | `SINT` (-128 to 127) |
+| 16 bits | `W` (0 to 65535) | `I` (-32768 to 32767) |
+| 32 bits | `DW` (0 to 4294967295) | `DI` (-2147483648 to 2147483647) |
 
-- **Bit addresses** (`X`) can start at any byte
-- **Byte** (`B`), **USInt** (`USINT`), **SInt** (`SINT`), and **Char** (`C`) can start at any byte
-- **Word** (`W`) and **Int** (`I`) addresses should be even-aligned (0, 2, 4, 6, ...)
-- **DWord** (`DW`), **DInt** (`DI`), **Real** (`R`) addresses should be 4-byte aligned (0, 4, 8, 12, ...)
-- **LReal** (`LR`) addresses should be 8-byte aligned (0, 8, 16, 24, ...)
-- **String** (`S`) and **WString** (`WS`) can start at any byte but must have space for header + content
-
-For REAL and LREAL values, ensure the PLC writes IEEE 754 floating point into that address.
-
-### Signed vs Unsigned Integer Types
-
-The S7 PLC supports both signed and unsigned integer types:
-
-**8-bit integers:**
-- **USINT** (unsigned): 0 to 255 — use `USINT` (or short form `USI`)
-- **SINT** (signed): -128 to 127 — use `SINT` (or short form `SI`)
-
-> **Note**: `BYTE` (`B`) and `USINT` (`USINT`) map to the same 0-255 range. Use `USINT` when your PLC data type is explicitly `USINT` and `BYTE` when the PLC type is `BYTE`. For signed 8-bit values, always use `SINT`.
-
-**16-bit integers:**
-- **INT** (signed): -32768 to 32767
-- **WORD** (unsigned): 0 to 65535
-
-**32-bit integers:**
-- **DINT** (signed): -2147483648 to 2147483647
-- **DWORD** (unsigned): 0 to 4294967295
-
-**Important**: Choose the appropriate type based on whether your PLC uses signed or unsigned values:
-- For **signed** 8-bit: use `SINT` (-128 to 127)
-- For **unsigned** 8-bit: use `USINT` or `B` (0 to 255)
-- For **signed** 16-bit: use `I` (INT, -32768 to 32767)
-- For **unsigned** 16-bit: use `W` (WORD, 0 to 65535)
-- For **signed** 32-bit: use `DI` (DINT, -2147483648 to 2147483647)
-- For **unsigned** 32-bit: use `DW` (DWORD, 0 to 4294967295)
-
-Using the correct type ensures proper value interpretation and prevents overflow/underflow issues.
+Reading a signed value with an unsigned identifier (or the opposite) gives
+wrong results as soon as the value is negative or large: `-1` stored in an INT
+is read as `65535` with `W`.
 
 ## Important Notes
 
@@ -106,132 +138,144 @@ For S7-1200/1500 PLCs:
 
 The integration automatically handles conversions:
 
-- **Binary sensors**: Any non-zero value = `on`, zero = `off`
-- **Sensors**: Numeric types are converted to float, strings are read as UTF-8
+- **Binary sensors**: A bit is `on` when true. Numeric values can be compared with a threshold; see [numeric comparison binary sensors](sidepanel.md#numeric-comparison-binary-sensors)
+- **Sensors**: Numeric types become numbers; STRING and CHAR are decoded as Latin-1, WSTRING as UTF-16
 - **Numbers**: Respects min/max bounds and converts to appropriate PLC type on write
 - **Switches/Lights**: Boolean values (true/false) are written as 1/0 to bit addresses
 
-## Logo! 8 Addressing
+To scale or transform a value (for example tenths of a degree to degrees), use a
+[value conversion](value-conversions.md) rather than a different data type.
 
-Logo! controllers use different connection methods and memory layouts depending on the version. **It's critical to use the correct addressing for your Logo! version.**
+## LOGO! Addressing
 
----
+A LOGO! exposes all of its data through one variable memory (VM), which the S7
+protocol sees as **DB1**. Where each input, output or flag sits in that memory
+depends on the LOGO! generation, so select the right **PLC family** when you add
+the controller.
 
-### Logo! 0BA8 and Newer (Recommended)
+| | LOGO! 0BA7 | LOGO! 8 (0BA8) | LOGO! 9 |
+|---|---|---|---|
+| **PLC family** | LOGO! 0BA7 | LOGO! 0BA8 | LOGO! 9 |
+| **Connection** | TSAP (`10.00` / `10.01`) | Rack/Slot (`0` / `2`) | Rack/Slot (`0` / `2`) |
+| **Network I/O** (NI, NQ, NAI, NAQ) | Not available | Available | Available |
 
-**Connection Settings:**
-- **Connection Type**: Rack/Slot
-- **Rack**: `0`
-- **Slot**: `2`
-- **Port**: `102` (default)
+### Using LOGO! names
 
-#### System I/O Areas (0BA8+)
+With a LOGO! family selected, address fields accept the names you know from
+LOGO!Soft Comfort. The integration converts them to the matching `DB1` address
+when the entity is saved, and rejects element numbers that do not exist on the
+selected generation.
 
-The following memory areas are accessible without additional configuration (read-only):
+| You type | Meaning | Saved as (LOGO! 8) |
+|---|---|---|
+| `I1` | Digital input 1 | `DB1,X1024.0` |
+| `Q3` | Digital output 3 | `DB1,X1064.2` |
+| `M5` | Flag 5 | `DB1,X1104.4` |
+| `AI1` | Analog input 1 | `DB1,INT1032` |
+| `V10.3` | VM bit 10.3 | `DB1,X10.3` |
+| `VB20` | VM byte 20 | `DB1,BYTE20` |
+| `VW30` | VM word 30 | `DB1,WORD30` |
+| `VD40` | VM double word 40 | `DB1,DWORD40` |
 
-| Logo! Block | VM Range | Example Address | Description | Access |
-|-------------|----------|-----------------|-------------|--------|
-| `I` | 1024-1031 | `DB1,BYTE1024` or `DB1,X1024.5` | Digital inputs I1-I8 | R |
-| `AI` | 1032-1063 | `DB1,WORD1032` | Analog input AI1 (16 analog inputs total) | R |
-| `Q` | 1064-1071 | `DB1,BYTE1064` or `DB1,X1064.5` | Digital outputs Q1-Q8 | R |
-| `AQ` | 1072-1103 | `DB1,WORD1072` | Analog output AQ1 | R |
-| `M` | 1104-1117 | `DB1,BYTE1104` or `DB1,X1104.5` | Digital flags M1-M8 | R |
-| `AM` | 1118-1245 | `DB1,WORD1118` | Analog flag AM1 | R |
-| `NI` | 1246-1261 | `DB1,BYTE1246` | Network input NI1-NI8 | R |
-| `NAI` | 1262-1389 | `DB1,WORD1262` | Analog network input NAI1 | R |
-| `NQ` | 1390-1405 | `DB1,BYTE1390` | Network output NQ1-NQ8 | R |
-| `NAQ` | 1406-1469 | `DB1,WORD1406` | Analog network output NAQ1 | R |
+Plain `DB1,...` addresses remain valid on a LOGO! and are required for types
+that have no LOGO! name, for example `DB1,INT30` or `DB1,REAL40` for a mapped
+parameter.
 
-#### User Memory (0BA8+)
+> [!NOTE]
+> On a LOGO! entry, `I1`, `Q1` and `M1` always mean LOGO! elements, numbered
+> from 1. The S7 process-image syntax (`I0.0`, `Q0.0`, `M0.0`) described in
+> [Inputs, outputs and flags](#inputs-outputs-and-flags) applies to SIMATIC S7
+> controllers.
 
-VM memory areas **0-849** can be used for read/write operations. These must be mapped in your Logo! program using **"Network" function blocks** with the *"Local variable memory (VM)"* option.
+### Your own values: VM 0–850
 
-**Addressing Examples (0BA8):**
-- Digital input I1: `DB1,X1024.0`
-- Analog input AI1: `DB1,WORD1032`
-- Digital output Q1: `DB1,X1064.0`
-- User VM byte 0: `DB1,BYTE0`
-- User VM bit 1.3: `DB1,X1.3`
-- User VM word 2-3: `DB1,WORD2`
+Bytes **0 to 850** of the variable memory are free for your own data on every
+generation. To exchange a block parameter (a setpoint, a counter value, a timer
+preset) with Home Assistant, map it to a VM address in LOGO!Soft Comfort with
+**Tools → Parameter VM Mapping**, then use that address (`VW10`, or
+`DB1,INT10` for a signed value).
 
----
+This is also the recommended way to send commands to a LOGO!: write a VM bit
+that the program evaluates (on LOGO! 8 and LOGO! 9, through a network input
+block that reads from the local variable memory), instead of writing an output
+that the program overwrites at every cycle.
 
-### Logo! 0BA7 and Older (Legacy)
+### Fixed mapping: LOGO! 0BA7
 
-**Connection Settings:**
-- **Connection Type**: TSAP ⚠️ **Required** (Rack/Slot not supported)
-- **Local TSAP**: `10.00`
-- **Remote TSAP**: `10.01`
-- **Port**: `102` (default)
+| Element | LOGO! address | S7 address | Type |
+|---|---|---|---|
+| Digital inputs | `I1` to `I24` | `DB1,X923.0` to `DB1,X925.7` | Bit |
+| Analog inputs | `AI1` to `AI8` | `DB1,INT926` to `DB1,INT940` | INT |
+| Digital outputs | `Q1` to `Q16` | `DB1,X942.0` to `DB1,X943.7` | Bit |
+| Analog outputs | `AQ1` to `AQ2` | `DB1,INT944` to `DB1,INT946` | INT |
+| Digital flags | `M1` to `M27` | `DB1,X948.0` to `DB1,X951.2` | Bit |
+| Analog flags | `AM1` to `AM16` | `DB1,INT952` to `DB1,INT982` | INT |
 
-**Important Limitations:**
-- VM memory layout is completely different from 0BA8+
-- Network function blocks (NI, NAI, NQ, NAQ) are **not available**
-- Always use `DB1` for addressing
-- VM memory areas **0-849** can be used for read/write operations. 
+Additional addresses without a LOGO! name:
 
-#### I/O Mapping (0BA7)
-
-| I/O Type | Logo! Symbol | VM Address | Example Address | Access |
-|----------|--------------|------------|-----------------|--------|
-| **Digital Inputs** | I1-I8 | V923.0 - V923.7 | `DB1,X923.0` (I1) | R |
-| | I9-I16 | V924.0 - V924.7 | `DB1,BYTE924` (I9-I16) | R |
-| | I17-I24 | V925.0 - V925.7 | `DB1,X925.0` (I17) | R |
-| **Digital Outputs** | Q1-Q8 | V942.0 - V942.7 | `DB1,X942.0` (Q1) | R |
-| | Q9-Q16 | V943.0 - V943.7 | `DB1,X943.0` (Q9) | R |
-| **Analog Inputs** | AI1-AI8 | VW926-VW940 (even) | `DB1,WORD926` (AI1) | R |
-| **Analog Outputs** | AQ1-AQ2 | VW944, VW946 | `DB1,WORD944` (AQ1) | R |
-| **Digital Flags** | M1-M8 | V948.0 - V948.7 | `DB1,X948.0` (M1) | R/W |
-| | M9-M16 | V949.0 - V949.7 | `DB1,X949.0` (M9) | R/W |
-| | M17-M24 | V950.0 - V950.7 | `DB1,X950.0` (M17) | R/W |
-| | M25-M27 | V951.0 - V951.2 | `DB1,X951.0` (M25) | R/W |
-| **Analog Flags** | AM1-AM16 | VW952-VW982 (even) | `DB1,WORD952` (AM1) | R/W |
-
-#### Special Addresses (0BA7)
-
-| VM Address | Description | Example Address |
+| VM address | Description | S7 address |
 |------------|-------------|-----------------|
 | V984 | Diagnostic bit array | `DB1,BYTE984` |
-| V985-V990 | RTC: Year, Month, Day, Hour, Minute, Second | `DB1,BYTE985` (Year) |
+| V985–V990 | Clock: year, month, day, hour, minute, second | `DB1,BYTE985` (year) |
 
-**Complete Addressing Examples (0BA7):**
-```
-DB1,X923.0      → Digital input I1 (bit access)
-DB1,BYTE923     → Digital inputs I1-I8 (byte access)
-DB1,WORD926     → Analog input AI1
-DB1,X942.0      → Digital output Q1
-DB1,X948.0      → Digital flag M1 (Read/Write)
-DB1,WORD952     → Analog flag AM1 (Read/Write)
-DB1,BYTE984     → Diagnostic byte
-DB1,BYTE985     → RTC Year
-```
+### Fixed mapping: LOGO! 8 (0BA8)
 
----
+| Element | LOGO! address | S7 address | Type |
+|---|---|---|---|
+| Digital inputs | `I1` to `I24` | `DB1,X1024.0` to `DB1,X1026.7` | Bit |
+| Analog inputs | `AI1` to `AI8` | `DB1,INT1032` to `DB1,INT1046` | INT |
+| Digital outputs | `Q1` to `Q20` | `DB1,X1064.0` to `DB1,X1066.3` | Bit |
+| Analog outputs | `AQ1` to `AQ8` | `DB1,INT1072` to `DB1,INT1086` | INT |
+| Digital flags | `M1` to `M64` | `DB1,X1104.0` to `DB1,X1111.7` | Bit |
+| Analog flags | `AM1` to `AM64` | `DB1,INT1118` to `DB1,INT1244` | INT |
+| Network inputs | `NI1` to `NI64` | `DB1,X1246.0` to `DB1,X1253.7` | Bit |
+| Network analog inputs | `NAI1` to `NAI32` | `DB1,INT1262` to `DB1,INT1324` | INT |
+| Network outputs | `NQ1` to `NQ64` | `DB1,X1390.0` to `DB1,X1397.7` | Bit |
+| Network analog outputs | `NAQ1` to `NAQ32` | `DB1,INT1406` to `DB1,INT1468` | INT |
 
-### Quick Reference Table
+### Fixed mapping: LOGO! 9
 
-| Feature | 0BA7 and Older | 0BA8 and Newer |
-|---------|----------------|----------------|
-| **Connection** | TSAP (`10.00` / `10.01`) | Rack/Slot (`0` / `2`) |
-| **DB Number** | DB1 only | DB1 only |
-| **Digital I/O** | V923-V925 (I), V942-V943 (Q) | VM 1024-1031 (I), 1064-1071 (Q) |
-| **Analog I/O** | VW926-VW940 (AI), VW944-VW946 (AQ) | VM 1032-1063 (AI), 1072-1103 (AQ) |
-| **Flags** | V948-V951 (M), VW952-VW982 (AM) | VM 1104-1117 (M), 1118-1245 (AM) |
-| **Network I/O** | ❌ Not available | ✅ VM 1246-1469 (NI, NAI, NQ, NAQ) |
-| **User VM (0-849)** | ❌ Not available | ✅ Available with Network blocks |
+LOGO! 9 uses its own memory layout; the LOGO! 8 addresses above do not apply.
 
----
+| Element | LOGO! address | S7 address | Type |
+|---|---|---|---|
+| Digital inputs | `I1` to `I64` | `DB1,X6024.0` to `DB1,X6031.7` | Bit |
+| Analog inputs | `AI1` to `AI16` | `DB1,INT6040` to `DB1,INT6070` | INT |
+| Digital outputs | `Q1` to `Q60` | `DB1,X6104.0` to `DB1,X6111.3` | Bit |
+| Analog outputs | `AQ1` to `AQ16` | `DB1,INT6120` to `DB1,INT6150` | INT |
+| Digital flags | `M1` to `M128` | `DB1,X6184.0` to `DB1,X6199.7` | Bit |
+| Analog flags | `AM1` to `AM128` | `DB1,INT6216` to `DB1,INT6470` | INT |
+| Float analog flags | `FAM1` to `FAM32` | `DB1,REAL6728` to `DB1,REAL6852` | REAL |
+| Network inputs | `NI1` to `NI512` | `DB1,X6984.0` to `DB1,X7047.7` | Bit |
+| Network analog inputs | `NAI1` to `NAI128` | `DB1,INT7112` to `DB1,INT7366` | INT |
+| Network outputs | `NQ1` to `NQ480` | `DB1,X7624.0` to `DB1,X7683.7` | Bit |
+| Network analog outputs | `NAQ1` to `NAQ128` | `DB1,INT7752` to `DB1,INT8006` | INT |
+| Network float analog inputs | `NFAI1` to `NFAI32` | `DB1,INT8264` to `DB1,INT8326` | INT |
+| Network float analog outputs | `NFAQ1` to `NFAQ32` | `DB1,INT8392` to `DB1,INT8454` | INT |
+
+The sources of these tables and the handling of reserved VM ranges are
+documented in [LOGO! addressing profiles](logo-addressing.md).
+
+### LOGO! clock values
+
+Weekly-timer on/off times are stored by the LOGO! as BCD words. The **LOGO!
+time BCD** value conversion shows them as `HHMM` numbers (0–2359) in a number
+entity, and the [schedule dashboard card](schedule-card.md) edits them with a
+time picker.
 
 ## Address Validation
 
-The integration validates addresses during configuration:
+Addresses are checked when an entity is saved:
 
-- **Format check**: Ensures proper DB notation and type identifier
-- **Offset check**: Verifies alignment for multi-byte types
-- **Bit range**: Ensures bit index is 0-7
-- **Test read**: Attempts to read from the address during setup
+- **Syntax**: area, type identifier, offset, and a bit number between 0 and 7
+- **Type**: the data type must suit the field, for example a bit for a switch
+  command or a STRING/WSTRING for a text entity
+- **LOGO! ranges**: on a LOGO! entry, element numbers must exist on the selected
+  LOGO! generation
 
-If validation fails, the configuration form will show a specific error message indicating what needs to be corrected.
+An invalid address is rejected with an error message and nothing is saved. The
+check does not contact the PLC, so an address that is valid but does not exist
+in the PLC is accepted and the entity then shows as unavailable.
 
 ## Finding the Right Address
 
@@ -250,33 +294,27 @@ If validation fails, the configuration form will show a specific error message i
 3. Check the byte offset column for each variable
 4. Use format: `DB<number>,<type><offset>`
 
-### Logo! Soft Comfort
+### LOGO!Soft Comfort
 
-**For Logo! 0BA8 and newer:**
-1. Open your Logo! program
-2. Configure "Network" function blocks to map VM areas (0-849) for read/write access
-3. System I/O areas (1024+) are always accessible without configuration
-4. Use format: `DB1,<type><offset>` (Logo! always uses DB1)
-
-**For Logo! 0BA7 and older:**
-1. Open your Logo! program
-2. Refer to the I/O mapping table above for the correct VM addresses
-3. Only I/O and flags are accessible (no user VM areas)
-4. Use format: `DB1,<type><offset>` (Logo! always uses DB1)
+1. For inputs, outputs and flags, use the LOGO! name directly (`I1`, `Q2`,
+   `M3`, `AI1`); no project change is needed.
+2. For block parameters, open **Tools → Parameter VM Mapping**, assign the
+   parameter to a free VM address between 0 and 850 and transfer the program.
+3. Use that VM address in Home Assistant with the type shown in the mapping
+   table (for example `VW10` for a word).
 
 ## Common Mistakes
 
 ### Wrong offset
 ```
-❌ DB1,R1  (REAL at byte 1 - not 4-byte aligned)
-✅ DB1,R0  (REAL at byte 0 - properly aligned)
+❌ DB1,R1  (REAL at byte 1: multi-byte values never start at an odd offset)
+✅ DB1,R2  (the offset shown in the Offset column of the DB)
 ```
 
-### Wrong alignment for LReal
+### Offset of the variable name instead of the value
 ```
-❌ DB1,LR4  (LREAL at byte 4 - not 8-byte aligned)
-✅ DB1,LR0  (LREAL at byte 0 - properly aligned)
-✅ DB1,LR8  (LREAL at byte 8 - properly aligned)
+❌ Counting variables by hand (a BOOL followed by an INT is not at byte 1)
+✅ Reading the Offset column after compiling the data block
 ```
 
 ### Missing bit index

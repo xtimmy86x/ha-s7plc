@@ -2,11 +2,53 @@
 
 Common issues and solutions for the S7 PLC integration.
 
+## Quick diagnosis
+
+| Symptom | Go to |
+|---|---|
+| The integration is not listed in **Add integration** | [Installation issues](#installation-issues) |
+| Setup fails with "Cannot connect to the PLC" | [Cannot connect to PLC](#cannot-connect-to-plc) |
+| The PLC shows **Disconnected** right after setup | [PLC shows Disconnected after setup](#plc-shows-disconnected-after-setup) |
+| The **S7 PLC** sidebar item is missing | [Side panel is missing](#side-panel-is-missing) |
+| Entities are unavailable or values are wrong | [Data issues](#data-issues) |
+| The connection drops from time to time | [Intermittent disconnections](#intermittent-disconnections) |
+| Updates are slow | [Performance issues](#performance-issues) |
+
+## Installation Issues
+
+### Integration Not Listed in "Add integration"
+
+1. **Restart Home Assistant** after installing. A custom integration is loaded
+   only at startup.
+2. For a manual installation, check that this file exists:
+   `<config>/custom_components/s7plc/manifest.json`. A common mistake is an
+   extra folder level, such as `custom_components/ha-s7plc/custom_components/s7plc`.
+3. Search for **Siemens S7**, and reload the browser page (clear the cache if
+   needed).
+4. Check **Settings → System → Logs** for errors mentioning `s7plc`.
+
+### Side Panel Is Missing
+
+- The **S7 PLC** sidebar item appears only after at least one PLC has been
+  added, and only for **administrators**.
+- Reload the browser page, or restart the Companion app, after installing or
+  updating.
+- Check that the item is not hidden: long-press (or click and hold) the sidebar
+  title to edit the sidebar.
+
+### Setup Form Errors
+
+| Message | Meaning |
+|---|---|
+| **Cannot connect to the PLC** | The test connection failed; see [Cannot connect to PLC](#cannot-connect-to-plc). Nothing is saved until the test succeeds. |
+| **The selected PLC family is not compatible with this connection method** | LOGO! 0BA7 supports TSAP only. Go back and choose **TSAP**. |
+| **This PLC is already configured** | An entry with the same host and connection parameters already exists. |
+
 ## Connection Issues
 
 ### Cannot Connect to PLC
 
-**Symptoms**: Integration setup fails with connection error, or entities show "Unavailable".
+**Symptoms**: Integration setup fails with "Cannot connect to the PLC", or every entity shows "Unavailable".
 
 **Troubleshooting steps**:
 
@@ -30,7 +72,8 @@ Common issues and solutions for the S7 PLC integration.
 3. **Verify rack/slot or TSAP settings**:
    - S7-1200/1500: typically `rack: 0`, `slot: 1`
    - S7-300/400: often `rack: 0`, `slot: 2` (verify in hardware config)
-   - Logo! 8: `rack: 0`, `slot: 2`
+   - LOGO! 8 and LOGO! 9: `rack: 0`, `slot: 2`
+   - LOGO! 0BA7: TSAP connection, usually local `10.00` and remote `10.01`
    - For TSAP connections: verify Local and Remote TSAP values match PLC configuration
 
 4. **Check PLC configuration**:
@@ -41,7 +84,9 @@ Common issues and solutions for the S7 PLC integration.
      1. Open your project and select the CPU
      2. Go to **Properties → Protection & Security → Connection mechanisms**
      3. Check **"Permit access with PUT/GET communication from remote partner"**
-     4. Download the configuration to the PLC
+     4. Under **Access level**, make sure reading and writing are allowed
+        without a password (**Full access** always works)
+     5. Download the configuration to the PLC
      
      **For S7-300/400 in STEP 7:**
      1. Open Hardware Config (HW Config)
@@ -49,14 +94,35 @@ Common issues and solutions for the S7 PLC integration.
      3. Go to **Protection** tab
      4. Ensure PUT/GET access is not disabled
      
-     **For Logo! 8:**
-     - PUT/GET is enabled by default, no configuration needed
-     
-   - Check connection resources are available (not all consumed)
+     **For LOGO! 8 and LOGO! 9:**
+     - No project setting is normally needed. If access control is enabled
+       on the device, make sure S7 access is allowed
+
+     **For LOGO! 0BA7:**
+     - A server connection must exist in LOGO!Soft Comfort
+       (**Tools → Ethernet Connections**)
+
+   - Check connection resources are available (not all consumed). If the PG
+     connections of the PLC are in use, try the **OP** or **S7 Basic**
+     connection type in the connection settings
 
 5. **Test with minimal configuration**:
    - Try connecting without entities first
    - Add a simple binary sensor after connection succeeds
+
+### PLC Shows Disconnected After Setup
+
+**Symptoms**: Setup succeeded, but the panel and the connection binary sensor show **Disconnected**.
+
+This is expected for a PLC without entities. The setup test connection is
+temporary, and the operational connection opens only when something has to be
+read or written. Add an entity and the status changes to **Connected**. See
+[on-demand connections](configuration.md#on-demand-connections).
+
+If entities exist and the PLC stays disconnected, check whether the **Enable
+connection** switch of the PLC device is off (it exists only when **Manual
+connection control** is enabled), then follow
+[Cannot connect to PLC](#cannot-connect-to-plc).
 
 ### Intermittent Disconnections
 
@@ -71,7 +137,7 @@ Common issues and solutions for the S7 PLC integration.
 
 2. **PLC resource exhaustion**:
    - Check PLC connection table (other systems may be consuming connections)
-   - Reduce scan interval to decrease connection load
+   - Increase the scan interval to decrease the communication load
    - Verify PLC CPU load is acceptable
 
 3. **Timeout settings too aggressive**:
@@ -124,22 +190,40 @@ Common issues and solutions for the S7 PLC integration.
 2. **Wrong data type**:
    - Reading a REAL as INT will show wrong values
    - Reading multi-byte values at wrong offset gives garbage
-   - Ensure type identifier matches: X=bit, B=byte, W=word, DW=dword, R=real
+   - Ensure type identifier matches: X=bit, B=byte, W=word, I=int, DW=dword, DI=dint, R=real
 
 3. **Optimized Data Blocks (S7-1200/1500)**:
    - On S7-1200/1500, ensure target DBs have **"Optimized block access" disabled**
    - Optimized blocks don't support absolute addressing
    - Byte offsets won't match if optimization is enabled
 
-4. **Alignment issues**:
-   - WORD should be at even offsets (0, 2, 4, ...)
-   - DWORD and REAL should be at 4-byte aligned offsets (0, 4, 8, ...)
-   - Misaligned reads can capture parts of multiple variables
+4. **Offset issues**:
+   - Take the offset from the **Offset** column of the DB in the PLC project
+   - Multi-byte values in a standard DB start at even offsets (0, 2, 4, ...)
+   - A wrong offset reads parts of two neighbouring variables
 
-5. **Value multiplier misconfigured**:
-   - Check if a value multiplier is applied
-   - Try setting multiplier to 1.0 to see raw value
-   - Recalculate multiplier if scaling is incorrect
+5. **Signed/unsigned mismatch**:
+   - A negative INT read as `W` appears as a large number (for example 65535)
+   - Use `I`/`DI` for INT/DINT and `W`/`DW` for WORD/DWORD
+
+6. **Value conversion misconfigured**:
+   - Check whether a value conversion (multiplier, linear scale, expression) is applied
+   - Remove it temporarily to see the raw value
+   - See [Value Conversions](value-conversions.md)
+
+### Time Entity or RGB Light Is Rejected
+
+| Message | What to do |
+|---|---|
+| *Use TOD only with Time or Entity Sync* | `TOD` addresses hold a clock time. For a duration use `TIME` on a sensor or number. |
+| *Select a TOD or a WORD containing a LOGO! BCD time* | A Time entity needs `DBn,TODx` or a BCD `WORD` (LOGO! `VWx`). |
+| *State and command addresses must use the same time format* | Use `TOD` for both or `WORD` for both. |
+| *Enter a command address for every selected color channel* | RGB needs red, green and blue; RGBW also needs white. |
+| *Brightness and color registers must be separate…* | Give brightness and each color its own register. `DB1,WORD8` and `DB1,WORD9` overlap at byte 9. |
+| *Use BIT addresses for power and numeric registers…* | Color and brightness commands must be numeric and writable (DB, M or Q). A `SINT` color register only fits the 0–100 % range. |
+
+A Time entity that shows **Unknown** on a LOGO! holds a value that is not a valid
+BCD time (for example minutes above 59).
 
 ### Binary Sensor Shows Inverted State
 
@@ -147,15 +231,12 @@ Common issues and solutions for the S7 PLC integration.
 
 **Solutions**:
 
-1. **PLC side**: Invert the logic in your PLC program (use NOT instruction)
+1. **Enable "Invert state"**: Edit the binary sensor in the Side Panel and turn
+   on **Invert state**. This is the usual fix for normally-closed contacts.
 
-2. **Home Assistant side**: Create a template binary sensor:
-   ```yaml
-   template:
-     - binary_sensor:
-         - name: "Inverted Door Sensor"
-           state: "{{ is_state('binary_sensor.door_sensor', 'off') }}"
-   ```
+2. **Check the device class**: Some classes read the other way round than you
+   may expect. For example, `door` is *on* when open and `lock` is *on* when
+   unlocked.
 
 3. **Check wiring**: Verify if hardware uses normally-open or normally-closed contacts
 
@@ -235,6 +316,7 @@ check.
 1. **Reduce polling frequency**:
    - Increase scan interval to reduce CPU load
    - Use 1-2 second intervals unless faster updates are truly needed
+   - Give slow-changing values a longer per-entity scan interval
 
 2. **Disable optimize batch reads**:
    - Some systems perform better with this disabled
@@ -282,7 +364,7 @@ check.
 4. **Check data type compatibility**:
    - Bit addresses: source must provide boolean or numeric values
    - REAL addresses: source should provide numeric values
-   - INT/WORD: values must fit in -32768 to 32767 range
+   - INT: values must fit in -32768 to 32767; WORD: 0 to 65535
 
 ### Values Not Updating in PLC
 
@@ -316,13 +398,12 @@ check.
 **Solutions**:
 
 1. **Verify metrics are enabled**:
-   - Go to **Settings → Devices & Services → S7 PLC → Configure**
+   - Go to **Settings → Devices & Services → Siemens S7 → Configure**
    - Confirm the **"Enable performance metrics"** checkbox is checked
    - Save and let the integration reload
 
 2. **Check the device page**:
-   - Metrics sensors are in the **Diagnostic** entity category
-   - They may be hidden by default in the Home Assistant UI — click **"Show disabled entities"** or filter by category
+   - Open the PLC device page; metrics sensors are listed in its **Diagnostic** section
 
 3. **Confirm PLC connection is active**:
    - Metrics sensors are unavailable until the PLC is connected
@@ -348,11 +429,12 @@ check.
 
 1. **Check YAML syntax** in **Advanced YAML**:
    - Check indentation and list markers
-   - Start from a fresh **Export YAML** backup when possible
+   - Start from a fresh **Download backup** file when possible
 
 2. **Verify required fields**:
-   - Each entity needs `address` field
-   - Entity-specific required fields must be present
+   - Most entity types need an `address` field; others have their own required
+     fields (for example `open_command_address` for covers)
+   - Compare with a fresh export of a working entity of the same type
 
 3. **Check data types**:
    - Numeric fields (scan_interval, min, max) should be numbers not strings
@@ -369,29 +451,33 @@ check.
 
 **Solutions**:
 
-1. **Check entity registry**:
-   ```
-   Settings → Devices & Services → Integration → # devices/entities
-   ```
+1. **Check the device page**: **Settings → Devices & Services → Siemens S7**,
+   then open the PLC device. Disabled entities are listed there too.
 
-2. **Reload integration**:
-   ```
-   Settings → Devices & Services → S7 PLC → Reload
-   ```
+2. **Reload the integration**: on the same page, open the **⋮** menu of the
+   PLC entry and select **Reload**.
 
-3. **Check for duplicate entity IDs**:
-   - Entity IDs must be unique
-   - Check logs for entity ID conflicts
+3. **Check the logs** for errors mentioning the entity or its address.
 
-4. **Restart Home Assistant**:
-   - Sometimes a full restart is needed
-   - Configuration → Server Controls → Restart
+4. **Restart Home Assistant**: **Settings → System → ⏻ → Restart Home Assistant**.
+
+### "Orphaned entities" Repair
+
+**Symptoms**: Home Assistant shows a repair named *Orphaned entities found*.
+
+Home Assistant still knows entities that no longer exist in the PLC
+configuration, for example after restoring an older backup. Open **Settings →
+System → Repairs**, select the repair and confirm to remove them. Entities that
+you still need can be created again in the Side Panel.
 
 ## Getting Help
 
 If you're still experiencing issues after trying these troubleshooting steps:
 
-1. **Enable debug logging**:
+1. **Enable debug logging**: open **Settings → Devices & Services → Siemens
+   S7**, then **⋮ → Enable debug logging**. Reproduce the problem and disable
+   it again to download the log. Alternatively, add this to
+   `configuration.yaml` and restart:
    ```yaml
    logger:
      default: warning
@@ -399,15 +485,18 @@ If you're still experiencing issues after trying these troubleshooting steps:
        custom_components.s7plc: debug
    ```
 
-2. **Collect information**:
+2. **Download diagnostics**: on the same page, open the **⋮** menu of the PLC
+   entry and select **Download diagnostics**.
+
+3. **Collect information**:
    - Home Assistant version
    - Integration version
    - PLC model and firmware version
    - Full error messages from logs
    - Configuration (sanitize sensitive data)
 
-3. **Open an issue**:
-   - Visit the [GitHub repository](https://github.com/xtimmy86x/ha-s7plc)
+4. **Open an issue**:
+   - Visit the [issue tracker](https://github.com/xtimmy86x/ha-s7plc/issues)
    - Provide all collected information
    - Include steps to reproduce the problem
 
@@ -428,7 +517,7 @@ If you're still experiencing issues after trying these troubleshooting steps:
    - Clear error messages reference entity names
 
 4. **Regular backups**:
-   - Export configuration periodically
+   - Download an entity backup periodically (**Advanced YAML → Download backup**)
    - Store in version control or backup location
 
 5. **Test in development**:
@@ -445,6 +534,7 @@ If you're still experiencing issues after trying these troubleshooting steps:
 
 ## Next Steps
 
+- Follow the [Getting Started guide](getting-started.md) again to verify each setup step
 - Return to [Configuration Guide](configuration.md)
 - Review [Examples](examples.md) for working configurations
 - Check [S7 Addressing](addressing.md) for address format details
