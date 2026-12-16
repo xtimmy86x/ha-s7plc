@@ -1,115 +1,147 @@
 # Configuration Guide
 
-This guide covers the complete configuration process for the S7 PLC integration.
+Reference for every setting of the S7 PLC integration: the PLC connection, the
+entity types and their fields, backups, and the options shared by all entities.
 
-## Connection Configuration
+> [!TIP]
+> Installing for the first time? Follow the step-by-step
+> [Getting Started guide](getting-started.md) first, then come back here for the
+> details.
 
-Configuration is handled entirely through the Home Assistant UI. After installing the component, add the integration and enter the PLC connection details.
+## Contents
 
-### Basic Setup Steps
+- [Where each setting lives](#where-each-setting-lives)
+- [Adding a PLC](#adding-a-plc)
+- [Connection types](#connection-types)
+- [Connection settings reference](#connection-settings-reference)
+- [On-demand connections](#on-demand-connections)
+- [Changing the connection](#changing-the-connection)
+- [Entity configuration](#entity-configuration)
+- [Options shared across entity types](#options-shared-across-entity-types)
+- [Export and import](#export-and-import)
+- [Upgrading from 6.x](#upgrading-from-6x)
 
-1. In Home Assistant, go to **Settings → Devices & Services** and click **+ Add Integration**.
-2. Search for **"S7 PLC"** and select it.
-3. Choose your connection type: **Rack/Slot** or **TSAP** (see below for details).
-4. Pick one of the auto-discovered PLC hosts or type the PLC `host` manually.
-5. Fill in connection parameters when prompted.
-6. Let the initial Config Flow verify the connection and create the PLC entry.
-7. Open **S7 PLC** from the sidebar to manage entities.
+## Where each setting lives
 
-After the first S7 PLC entry is loaded, administrators also get an **S7 PLC** item
-in the Home Assistant sidebar. This is the recommended workspace for day-to-day
-entity management. It provides a visual editor, an advanced YAML editor, current
-entity states, and a PLC connection indicator. See the dedicated
-[Side Panel Guide](sidepanel.md).
+Configuration is handled entirely through the Home Assistant UI. There is no
+`configuration.yaml` section for this integration.
 
-### On-demand Connections
+| Task | Where |
+|---|---|
+| Add a PLC | **Settings → Devices & Services → + Add integration → Siemens S7** |
+| Change connection settings | **Settings → Devices & Services → Siemens S7 → Configure** |
+| Add, edit, delete entities | **S7 PLC** in the sidebar ([Side Panel](sidepanel.md)) |
+| Back up and restore entities | Side Panel → **Advanced YAML** |
+| Connection status and diagnostics | Side Panel → connection badge |
 
-The integration deliberately opens the PLC connection when communication is
-needed, rather than keeping a connection open solely because a PLC entry exists.
-This applies to both Siemens S7 PLCs and LOGO! devices.
+The Side Panel is available to administrators once at least one PLC entry is
+loaded. Do not edit Home Assistant's internal config-entry storage manually.
 
-- During setup, the Config Flow opens a temporary connection to verify the
-  supplied parameters, then closes it.
-- The operational connection is opened when a configured entity needs to read
-  data, a write operation is requested, or an explicit health check is run.
-- A newly added PLC with no configured entities therefore normally shows
-  **Disconnected** in the panel and the connection binary sensor. This is
-  expected and does not mean that the setup test failed.
-- Adding an entity with a polled PLC address starts reads and establishes the
-  connection automatically, provided communication is enabled and the PLC is
-  reachable. Command-only entities may wait until their first operation.
+## Adding a PLC
 
-The connection indicator reports the current operational connection, not the
-result of the setup test or whether the PLC is reachable without communication.
-No background probe is added just to keep an otherwise unused PLC connected.
-If communication has been manually disabled, enable it before requesting PLC
-operations.
+1. Go to **Settings → Devices & Services** and select **+ Add integration**.
+2. Search for **Siemens S7** and select it.
+3. Choose the **Connection Type** (Rack/Slot or TSAP) and the **PLC family**.
+4. Pick one of the discovered hosts or type the PLC address, then fill in the
+   connection parameters.
+5. Submit. The integration tests the connection and creates the PLC entry only
+   if the test succeeds.
+6. Open **S7 PLC** from the sidebar to add entities.
 
-This is an on-demand **opening** policy: it does not close the connection after
-each read or write, nor guarantee disconnection whenever there are no entities.
-For example, a service call or health check can open a connection without any
-configured entities.
+The [Getting Started guide](getting-started.md#4-add-your-plc-to-home-assistant)
+explains each screen in detail. You can add several PLCs by repeating these
+steps; a PLC with the same host and connection parameters cannot be added twice.
+
+### PLC family
+
+| Family | Controllers | Compatible connection types |
+|---|---|---|
+| **SIMATIC S7** | S7-300, S7-400, S7-1200, S7-1500 | Rack/Slot, TSAP |
+| **LOGO! 0BA7** | LOGO! 0BA7 | TSAP only |
+| **LOGO! 0BA8** | LOGO! 8 | Rack/Slot, TSAP |
+| **LOGO! 9** | LOGO! 9 | Rack/Slot, TSAP |
+
+Selecting a LOGO! family enables LOGO! addresses such as `I1`, `AQ2` or `VW10`
+in the entity editor (see [LOGO! addressing](addressing.md#logo-addressing)) and
+prefills the usual slot or TSAP values. The family can be changed later in the
+connection options.
+
+### Host discovery
+
+When the connection form opens, the integration looks for devices with TCP port
+102 open on the local networks of Home Assistant (up to 256 addresses) and
+proposes them in the **Host** list. PLCs that are already configured are not
+listed. Discovery is only a convenience: you can always type an IP address or
+hostname, which is required when the PLC is on another subnet.
 
 ## Connection Types
 
-The integration supports two connection methods:
+The integration supports two connection methods. The method is chosen when the
+PLC is added and **cannot be changed afterwards**; to switch, add the PLC again
+as a new entry.
 
 ### Rack/Slot Connection (Default)
 
-The standard connection method using rack and slot numbers.
+The standard method, using the rack and slot of the CPU.
 
-**Common settings:**
-- S7-1200/1500: `rack: 0`, `slot: 1`
-- S7-300/400: often `rack: 0`, `slot: 2` (verify in hardware config)
-- Logo! 8 (0BA8 and newer): `rack: 0`, `slot: 2`
-- Logo! 0BA7 and older: Use TSAP connection (see below)
-
-**Configuration parameters:**
-- **Host**: IP address or hostname of the PLC
-- **Port**: Communication port (default: `102`)
-- **Rack**: Rack number (typically `0`)
-- **Slot**: Slot number (varies by CPU model)
+| Controller | Rack | Slot |
+|---|---|---|
+| S7-1200 / S7-1500 | 0 | 1 |
+| S7-300 / S7-400 | 0 | 2 (verify in the hardware configuration) |
+| LOGO! 8 (0BA8) / LOGO! 9 | 0 | 2 |
+| LOGO! 0BA7 | not supported; use TSAP | |
 
 ### TSAP Connection
 
-TSAP (Transport Service Access Point) is an alternative addressing mode that may be required for specific PLC configurations, older S7 models, or when connecting through gateways and communication processors.
+TSAP (Transport Service Access Point) addressing identifies the two ends of the
+connection explicitly.
 
 **When to use TSAP:**
-- **Logo! 0BA7 and older versions** (0BA6, 0BA5, etc.) - Required instead of Rack/Slot
-- Some S7-300/400 CPUs with specific firmware versions
-- Connecting through CP (Communication Processor) modules
-- Network configurations that require explicit TSAP addressing
-- Legacy systems where rack/slot addressing is not available
+- **LOGO! 0BA7** (required)
+- Connections through communication processors (CP) or gateways
+- Installations where the PLC is configured with explicit TSAP values
 
-**Configuration parameters:**
-- **Host**: IP address or hostname of the PLC
-- **Port**: Communication port (default: `102`)
-- **Local TSAP**: The TSAP identifier of the client (Home Assistant). Format: `XX.YY` (e.g., `01.00`)
-- **Remote TSAP**: The TSAP identifier of the PLC. Format: `XX.YY` (e.g., `01.01`)
+**Parameters:**
+- **Local TSAP**: identifier of the client (Home Assistant), format `XX.YY`
+- **Remote TSAP**: identifier of the PLC, format `XX.YY`
 
-**Common TSAP values:**
-- **Logo! 0BA7**: `Local: 10.00`, `Remote: 10.01`
-- For S7-300/400 CPUs: often `Local: 01.00`, `Remote: 01.02` or `Remote: 01.01`
-- Check your PLC hardware configuration or consult your system documentation for the correct TSAP values
+**Common values:**
+- LOGO! 0BA7: local `10.00`, remote `10.01`
+- S7-300/400: often local `01.00`, remote `01.02` or `01.01`
 
-**Note:** The connection type is fixed after setup. The Options Flow lets you edit the parameters for the configured Rack/Slot or TSAP mode, but it cannot switch between the two modes.
+The values must match the PLC configuration; check the hardware configuration
+or the system documentation.
 
-## Timeout & Retry Settings
+## Connection settings reference
 
-During the initial setup you can tune the PLC communication resilience directly from the UI:
+These fields appear when the PLC is added and in the connection options.
 
-| Field | Description | Default |
-|-------|-------------|---------|
-| **Operation timeout (s)** | Maximum time allowed for a single read/write cycle before a retry is attempted. | 5.0 |
-| **Retry attempts** | Number of retry attempts before the operation is considered failed. | 3 |
-| **Retry backoff start (s)** | Delay before the first retry after an error. | 0.5 |
-| **Retry backoff max (s)** | Maximum delay used between subsequent retries. | 2.0 |
-| **Optimize batch reads** | Enable optimized batch read operations for potentially better performance. | `true` |
-| **Enable performance metrics** | Enable diagnostic sensors that report connection health and communication statistics from pyS7. See [Performance Metrics](advanced-features.md#performance-metrics). | `false` |
+| Field | Default | Range | Description |
+|-------|---------|-------|-------------|
+| **Name** | `S7 PLC` | | Device name, used as the prefix of entity names. |
+| **Host** | | | IP address or hostname of the PLC. |
+| **Port** | 102 | | ISO-on-TCP port. |
+| **Rack** / **Slot** | 0 / 1 | | Rack/Slot connections only. |
+| **Local TSAP** / **Remote TSAP** | `01.00` / `01.01` | | TSAP connections only. |
+| **PLC family** | SIMATIC S7 | | See [PLC family](#plc-family). |
+| **Connection type** | PG | PG, OP, S7 Basic | The S7 connection resource requested from the PLC. Use OP or S7 Basic when the PG connections of the PLC are taken by other tools. |
+| **Scan interval (s)** | 1 | 0.05–3600 | Default polling interval. Entities can override it. |
+| **Operation timeout (s)** | 5.0 | 0.5–120 | Maximum time allowed for a single read/write cycle before a retry. |
+| **Retry attempts** | 3 | 0–10 | Retries before the operation is considered failed. |
+| **Retry backoff start (s)** | 0.5 | 0.1–30 | Delay before the first retry. |
+| **Retry backoff max (s)** | 2.0 | 0.1–120 | Maximum delay between retries. |
+| **Optimize batch reads** | On | | Consolidates read requests. See below. |
+| **Enable write batching** | On | | Groups writes issued within a 50 ms window into one PLC request. Useful for scenes and bulk operations. |
+| **Enable performance metrics** | Off | | Adds diagnostic sensors with communication statistics. See [Performance Metrics](advanced-features.md#performance-metrics). |
+| **Manual connection control** | Off | | Adds an **Enable connection** switch that suspends the PLC connection and the reconnection attempts. See [Manual connection control](advanced-features.md#manual-connection-control). |
 
 ### About Optimized Batch Reads
 
-When enabled, the integration uses pyS7's optimized read mode which attempts to consolidate multiple read requests into fewer, more efficient operations. This can significantly improve performance when reading many tags. However, some older PLCs or specific network configurations may not support this optimization properly, leading to communication errors. If you experience intermittent read failures or incorrect values, try disabling this option.
+When enabled, the integration uses pyS7's optimized read mode, which
+consolidates multiple read requests into fewer operations. This can
+significantly improve performance when reading many tags. Some older PLCs or
+specific network configurations do not handle it properly. If you experience
+intermittent read failures or incorrect values, disable this option.
 
 ### Network Profile Guidelines
 
@@ -121,29 +153,70 @@ Use the following guidelines based on the typical round-trip latency between Hom
 | **VPN / Remote site** | 20–100 ms | 6–8 s | 3–4 | 0.5 s → 4 s |
 | **High-latency / Cellular** | > 100 ms | 8–12 s | 4–5 | 1.0 s → 6 s |
 
-Values outside these ranges are supported, but increasing them further may delay error reporting and entity updates. Lower values improve responsiveness but can cause frequent reconnects on congested networks.
+Higher values delay error reporting and entity updates. Lower values improve
+responsiveness but can cause frequent reconnects on congested networks.
+
+## On-demand Connections
+
+The integration opens the PLC connection when communication is needed, rather
+than keeping a connection open solely because a PLC entry exists. This applies
+to both S7 PLCs and LOGO! devices.
+
+- During setup, a temporary connection verifies the supplied parameters and is
+  then closed.
+- The operational connection is opened when a configured entity needs to read
+  data, a write operation is requested, or an explicit health check is run.
+- A newly added PLC with no configured entities therefore normally shows
+  **Disconnected** in the panel and in the connection binary sensor. This is
+  expected and does not mean that the setup test failed.
+- Adding an entity with a polled PLC address starts reads and establishes the
+  connection automatically, provided communication is enabled and the PLC is
+  reachable. Command-only entities may wait until their first operation.
+
+The connection indicator reports the current operational connection, not the
+result of the setup test. No background probe is added just to keep an otherwise
+unused PLC connected. If communication has been manually disabled, enable it
+before requesting PLC operations.
+
+This is an on-demand **opening** policy: the connection is not closed after each
+read or write, and it is not guaranteed to close when there are no entities. For
+example, a service call or health check can open a connection without any
+configured entities.
+
+## Changing the Connection
+
+You can edit the connection settings at any time:
+
+1. Open **Settings → Devices & Services → Siemens S7**.
+2. Select **Configure** on the PLC entry.
+3. Modify any field of the
+   [connection settings reference](#connection-settings-reference).
+4. Submit. The new connection is tested before it is saved.
+
+The Rack/Slot ↔ TSAP method itself cannot be changed here. **Configure** does
+not manage entities.
 
 ## Entity Configuration
 
 > [!IMPORTANT]
-> Entity management through the legacy Entity Options Flow was removed in
-> version **7.0.0**. The **S7 PLC Side Panel** is the only supported interface
-> for adding, editing, deleting, importing, and exporting entities.
+> Entities are managed only in the **S7 PLC Side Panel**. The entity editor that
+> existed in the integration options before version 7.0.0 has been removed.
 
-Open **S7 PLC** in the Home Assistant sidebar. The Side Panel is available to
-administrators and supports visual forms and **Advanced YAML**. **Configure**
-opens the connection Options Flow and does not manage entities. Do not edit Home
-Assistant's internal config-entry storage manually.
+Open **S7 PLC** in the Home Assistant sidebar. Each entity can be edited with a
+visual form or as YAML; the field names below are the labels of the visual form.
+The [Side Panel Guide](sidepanel.md) describes the editor itself.
 
 ### Adding Entities
 
-1. Open the Side Panel and select the PLC and entity-type tab.
-2. Select **Add** and complete the visual editor, or use its YAML mode.
-3. Review the fields described below and select **Save changes**.
+1. Open the Side Panel and select the PLC.
+2. Select the entity type in the category list, then **Add &lt;type&gt;** (for
+   example **Add sensor**).
+3. Complete the visual editor, or use its YAML mode.
+4. Select **Save changes**.
 
 ### Entity Type Details
 
-**Note**: The **Name** field is optional for all entity types. If omitted, the integration automatically generates a name based on the PLC address (e.g., "DB1 X0 0" for address `DB1,X0.0`). This auto-generated name is then combined with the PLC device name by Home Assistant.
+**Note**: The **Name** field is optional for all entity types. If omitted, the integration automatically generates a name based on the PLC address (e.g., "DB1 X0.0" for address `DB1,X0.0`). This auto-generated name is then combined with the PLC device name by Home Assistant.
 
 #### Switch and Light (On/Off)
 
@@ -163,63 +236,19 @@ A brightness-controlled light entity using `ColorMode.BRIGHTNESS`. A dimmer ligh
 - **Name** (optional): Custom friendly name for the entity. If not provided, a name is generated from the address
 - **State Address**: PLC address to read the boolean on/off state (required)
 - **Command Address**: PLC address to write the boolean on/off command (defaults to state address if omitted)
-- **Brightness State Address**: PLC address to read the current brightness level (numeric, 0 to scale). **Required to enable dimmer mode**
+- **Brightness State Address**: PLC address to read the current brightness level (numeric). **Required to enable dimmer mode**
 - **Brightness Command Address**: PLC address to write the brightness level (defaults to brightness state address if omitted)
-- **Brightness conversion** is optional for registers that hold 0–255. For a percentage dimmer, use a linear scale from 0 to 100. A signed byte (`SINT`) requires a conversion that fits −128 to 127. If you choose expressions, enter both the read and write expressions even when one register handles both directions.
+- **Brightness conversion**: Maps the PLC brightness range to Home Assistant's 0–255 range. Set the PLC minimum and maximum, for example 0–100 when the PLC works in percent or 0–27648 for an analog output. See [Brightness value conversions](#brightness-value-conversions)
 - **Sync State**: Enable to automatically synchronize external PLC state changes back to the command address (see [Advanced Features](advanced-features.md#state-synchronization)). Applies to the boolean on/off state
 - **Pulse Command Mode**: When enabled, sends a pulse (ON then OFF) instead of a continuous state. Useful for bistable relays or flip-flop circuits. Applies to the boolean on/off state
 - **Single-fire Command Mode**: Writes `True` once when the requested on/off state differs from the read state. The PLC must reset the command bit. No delay or `False` write; mutually exclusive with sync and pulse modes. Disabled by default
 - **OFF Address** (optional, shown in Pulse Command Mode): Set it only if switching off requires a different output. Otherwise leave it empty to keep using one command address. See [pulse control with an OFF address](advanced-features.md#optional-off-pulse-address).
 - **Pulse Duration**: Duration of the pulse in seconds (0.1-60s, default: 0.5s). Used in Pulse Command Mode
 
-#### RGB and RGBW lights
-
-In the panel, choose **Lights → Add light → RGB** or **RGBW**. Home Assistant
-shows one light with a power button, a master brightness slider and a color
-picker. Choose RGBW for fixtures with a separate white channel.
-
-Configure power and brightness as for a dimmer. For each color, enter the PLC
-command address. The integration reads that same register for feedback unless
-you also set a separate state address. Point feedback at the values updated
-by wall controls so Home Assistant can follow local changes.
-
-Use separate registers for brightness and each color. The command and feedback
-for one channel may use the same typed register or two disjoint registers.
-For example, `DB1,WORD8` and `DB1,WORD9` overlap at byte 9. Keep power and
-availability bits outside these registers. Turning the light off only sends
-the power command and leaves the brightness and color registers unchanged.
-
-For example, this RGBW light uses a percentage master dimmer and four DMX
-component bytes. The red channel has a separate feedback register.
-
-```yaml
-lights:
-  - name: Living room RGBW
-    state_address: "DB1,X0.0"
-    brightness_state_address: "DB1,B1"
-    value_conversions:
-      brightness:
-        type: linear_scale
-        plc_min: 0
-        plc_max: 100
-        ha_min: 0
-        ha_max: 255
-        clamp: true
-    color_scale: 255
-    red_command_address: "DB1,B2"
-    green_command_address: "DB1,B3"
-    blue_command_address: "DB1,B4"
-    white_command_address: "DB1,B5"
-    red_state_address: "DB1,B6"
-```
-
-Omit both white addresses for RGB. Use `color_scale: 100` if the PLC stores all
-color components as percentages. Each component needs its own numeric register
-that covers the selected range. A brightness-only command writes the master
-dimmer and leaves the color components in the PLC. The PLC applies master
-brightness to the fixture.
-
 #### Cover (Traditional Open/Close)
+
+The cover editor starts with the **Control type**: **Open / Close**,
+**Position 0–100%** or **Single button**.
 
 - **Name** (optional): Custom friendly name for the entity. If not provided, a name is generated from the address
 - **Open Command Address**: Address to command cover open
@@ -256,6 +285,21 @@ Position-based covers use a 0–100% numeric range instead of separate open/clos
 
 **Stop command**: For position-based covers, the **Stop** action writes the current actual position to the target position register, effectively halting the movement at the current point
 
+**Optional stop and tilt**: A dedicated **Stop command address** can be pulsed
+instead (with its own pulse duration), and a **Tilt state/command address**
+adds 0–100 tilt control for slatted blinds.
+
+#### Cover (Single Button)
+
+For drives controlled by one push-button input that cycles through
+open / stop / close / stop.
+
+- **Open Command Address**: The single PLC address that is pulsed for every command
+- **Single-button pulse duration**: Length of the pulse (default: 0.5 s)
+- **Movement Feedback**: Required. The integration needs to know whether the
+  cover is opening, closing or stopped to send the right pulses for a command;
+  with a status word, a *stopped* value must be mapped
+
 #### Button
 
 - **Name** (optional): Custom friendly name for the entity. If not provided, a name is generated from the address
@@ -268,7 +312,8 @@ Position-based covers use a 0–100% numeric range instead of separate open/clos
 - **Address**: PLC address to read
 - **Device Class**: Optional sensor device class for proper display
   - To remove a previously set device class, select **"No device class"** from the dropdown
-- **Value Multiplier**: Scale factor to apply to raw PLC values (e.g., `0.1` to convert tenths to units)
+- **Unit of Measurement** and **State Class**: Optional; by default they follow the device class
+- **Value conversion**: Optional multiplier, linear scale, enumeration or custom expression applied to the raw PLC value (e.g., a multiplier of `0.1` to convert tenths to units). See [Value Conversions](value-conversions.md)
 - **REAL Precision**: Number of decimal places for REAL values
 
 #### Number
@@ -281,7 +326,7 @@ Position-based covers use a 0–100% numeric range instead of separate open/clos
   - To remove a previously set device class, select **"No device class"** from the dropdown
 - **Min/Max/Step**: Value constraints for Home Assistant (automatically clamped to PLC data type limits)
 - **REAL Precision**: Number of decimal places for REAL values
-- **Value Multiplier**: Scale factor applied to the raw PLC value before displaying it in Home Assistant (e.g., `0.1` to convert tenths to units, `0.001` for millivolts to volts). When set, the multiplier is automatically applied in reverse when writing: the Home Assistant value is divided by the multiplier before being sent to the PLC. Min/Max/Step are also scaled accordingly so the UI always works in display units
+- **Value conversion**: Optional multiplier, linear scale or custom expression between the raw PLC value and Home Assistant (e.g., a multiplier of `0.1` to convert tenths to units). The conversion is applied in reverse when writing, and Min/Max/Step are always expressed in Home Assistant units. See [Value Conversions](value-conversions.md)
 
 #### Select
 
@@ -319,6 +364,7 @@ from a dropdown instead of a raw number.
 - **Device Class**: Optional binary sensor device class
   - To remove a previously set device class, select **"No device class"** from the dropdown
 - **Invert State**: Inverts the sensor state (PLC True → Off, PLC False → On). Useful for NC (Normally Closed) contacts or when PLC logic is inverted
+- **Numeric comparison** (optional): Instead of reading a bit, compare a numeric PLC value with a threshold. See [Numeric comparison binary sensors](sidepanel.md#numeric-comparison-binary-sensors)
 
 #### Climate (Direct Control)
 
@@ -373,127 +419,42 @@ same PLC value may be assigned to multiple modes. A status code cannot be assign
 to two different HVAC statuses. The Side Panel rejects ambiguous mappings before
 saving.
 
-#### Time
-
-Choose **Time** in the S7 PLC panel to expose a writable local time of day.
-Use a Siemens DB address such as `DB1,TOD0` or `DB1,TIME_OF_DAY0` for a
-four-byte clock with millisecond precision. For LOGO!, choose a BCD WORD
-such as `VW4`. The panel stores it as `DB1,WORD4` and decodes `0x0630` as
-06:30. Invalid BCD feedback gives an unknown state.
-
-The optional command address defaults to the state address. Separate registers
-must use the same format and must not overlap. The entity displays PLC feedback
-after a write. Reading the PLC never sends a command.
-
-Example from the panel's advanced YAML editor
-
-```yaml
-times:
-  - name: Morning start
-    address: DB1,TOD0
-    command_address: DB1,TOD4
-  - name: Evening stop
-    address: DB1,WORD8
-```
-
-Set a clock from a Home Assistant automation
-
-```yaml
-action: time.set_value
-target:
-  entity_id: time.morning_start
-data:
-  time: "06:30:00"
-```
-
-Use whole seconds in service strings. LOGO! BCD requires zero seconds.
-For millisecond values, [Entity Sync](advanced-features.md#entity-sync)
-can send a time-only state to a TOD address. No timezone conversion or
-PLC system clock adjustment takes place.
-
-Existing Number entities using raw BCD or the `logo_time_bcd` conversion
-keep their IDs and numeric behavior. No migration is required. The
-[Schedule card](schedule-card.md) accepts all three representations.
-
 #### Entity Sync
 
 - **Address**: PLC address where values will be written
 - **Source Entity**: Home Assistant entity to monitor
 - See [Advanced Features](advanced-features.md#entity-sync) for detailed documentation
 
-### Per-Entity Scan Interval
+#### Alarm Group
 
-Every entity lets you override the **scan interval** just for that tag. Leave the field empty to inherit the PLC default defined during setup. This allows you to poll critical values more frequently while keeping less important tags at a slower rate.
+Monitors a contiguous range of DB or M bits and creates one sensor with the
+number of active alarms plus one `problem` binary sensor.
+
+- **First bit** / **Last bit**: The range to monitor (up to 8192 bits)
+- **Active value**: `1` for active-high alarms, `0` for active-low
+- **Alarm list**: Optional descriptions and exclusions for individual bits
+- See [Alarm groups](sidepanel.md#alarm-groups) for detailed documentation
 
 ### Editing Entities
 
-Open the Side Panel, select the PLC and entity-type tab, and use the edit button
-on the entity card. Modify the pre-filled values and select **Save changes**.
+Open the Side Panel, select the PLC and the entity type, and click the entity
+card. Modify the pre-filled values and select **Save changes**. To change the
+same setting on many entities, use the
+[bulk editor](sidepanel.md#bulk-editing).
 
 ### Removing Entities
 
-In the Side Panel, use an entity card's delete button, or select multiple cards
-and use the batch delete action. Confirm the deletion; the integration reloads
-automatically.
+In the Side Panel, use **Delete** in the card's **⋮** menu, or choose **Select**,
+pick several cards and use **Delete selected**. Confirm the deletion; the
+integration reloads automatically.
 
-## Export and Import
+## Options shared across entity types
 
-### Exporting an Entity Backup
+### Per-Entity Scan Interval
 
-Need to move your configuration to another Home Assistant instance or keep a backup?
+Every entity lets you override the **scan interval** just for that entity. Leave the field empty to inherit the PLC default defined during setup. This allows you to poll critical values more frequently while keeping less important tags at a slower rate.
 
-1. Open **Advanced YAML** in the Side Panel.
-2. Select **Export YAML** to download the entity backup.
-
-The exported file contains every configured entity grouped by type (`sensors`,
-`binary_sensors`, `switches`, `covers`, `buttons`, `lights`, `numbers`,
-`selects`, `texts`, `climates`, and `entity_sync`) together with addresses, limits, scan intervals,
-and other entity metadata.
-
-### Importing an Entity Backup
-
-To restore a backup:
-
-1. Open **Advanced YAML** for the target PLC and select **Import YAML**.
-2. Choose the `.yaml` or `.yml` backup. This only loads it into the editor.
-3. Review it, then select **Save changes** to apply it.
-
-**Important Notes:**
-- Saving the complete configuration replaces every entity list atomically. If
-  any entity is invalid, nothing is saved.
-- Options unrelated to entity lists, including connection settings, are preserved.
-- A backup contains entities only; it does not include or restore connection settings.
-- Valid UIDs are retained when a backup is restored to the same Config Entry.
-  When importing into another Config Entry, or when UIDs are missing or
-  duplicated, safe UIDs are generated.
-
-## Connection Management
-
-You can edit the connection settings at any time:
-
-1. Open the integration from **Settings → Devices & Services**.
-2. Click **Configure** to open the connection Options Flow.
-3. Modify the name, host and port, the Rack/Slot or TSAP parameters for the
-   connection method selected during setup, pyS7 connection type, global scan
-   interval, timeout, retry/backoff, optimized reads, write batching, or metrics
-   as needed. The Rack/Slot ↔ TSAP method itself cannot be changed here.
-4. The integration will test the new connection before saving.
-
-## Upgrading from 6.5.x
-
-Existing configurations are retained and require no manual migration. Entity
-data and UIDs remain unchanged, and the entity format stored in
-`ConfigEntry.options` has not changed. After upgrading, manage entities in the
-Side Panel; **Configure** continues to edit connection settings. Before major
-changes, use **Export YAML** in the Side Panel to create an entity backup.
-
-## Next Steps
-
-- Learn about [S7 Addressing](addressing.md)
-- Explore [Advanced Features](advanced-features.md) like State Synchronization, Entity Sync, and Performance Metrics
-- Check [Examples](examples.md) for common use cases
-
-## Per-entity availability
+### Per-entity availability
 
 User-configured entities may select one of three availability policies. Omitting
 `availability_mode` uses the backwards-compatible `connection` policy, which
@@ -516,7 +477,7 @@ still resynchronizing the current source entity normally on reconnection.
 Restored readings are display-only: they do not count as fresh PLC feedback or
 trigger state synchronization. The next PLC readings take precedence. Commands
 that depend on restored feedback wait for fresh readings. Values remain unknown
-when no saved reading exists; after installing this feature, connect to the PLC
+when no saved reading exists: connect to the PLC
 at least once to populate the saved values. Changing the entity configuration
 invalidates its old snapshot so values from a different address or conversion
 are not reused. Normal HA shutdown saves the snapshot; abrupt power loss may
@@ -555,15 +516,16 @@ with Home Assistant's time-of-day entity.
   on reads and reversed before conversion to milliseconds on writes.
 
 Use an address such as `DB1,TIME0`. `TIME` is not accepted for entity
-platforms other than sensor, number, and select. For a local clock value, use [Time](#time) with `TOD`. The `LTIME` duration type remains unsupported.
+platforms other than sensor, number, and select. Other Siemens temporal datatypes, including `LTIME` and time-of-day
+variants, are not supported.
 
-## Value conversion
+### Value conversion
 
 Numeric PLC addresses can use centralized, per-channel conversions without
 changing address syntax. See [PLC value conversions](value-conversions.md) for
 the channel matrix, YAML schema, converter semantics and legacy compatibility.
 
-### Brightness value conversions
+#### Brightness value conversions
 
 The logical brightness exposed by every light is always 0–255. A linear
 brightness conversion lets you edit only the PLC minimum and maximum (for
@@ -572,3 +534,50 @@ fixed. Multiplier and custom-expression results are likewise clamped before
 being exposed to Home Assistant, while writes are clamped before conversion.
 Existing legacy brightness settings are automatically migrated to the same
 bidirectional linear conversion without applying it twice.
+
+## Export and Import
+
+The whole entity configuration of a PLC can be saved to a YAML file and
+restored, for example to keep a backup or to copy entities to another Home
+Assistant instance.
+
+### Exporting an Entity Backup
+
+1. Open **Advanced YAML** in the Side Panel header.
+2. Select **Download backup** to download the configuration stored in Home
+   Assistant. **Export current YAML** downloads the text currently shown in the
+   editor instead, including edits you have not saved.
+
+The file contains every configured entity grouped by type (`sensors`,
+`binary_sensors`, `switches`, `covers`, `buttons`, `lights`, `numbers`,
+`selects`, `texts`, `climates`, `entity_sync`, and `alarm_groups`) together with
+addresses, limits, scan intervals, and other entity settings.
+
+### Importing an Entity Backup
+
+1. Open **Advanced YAML** for the target PLC and select **Import YAML**.
+2. Choose the `.yaml` or `.yml` backup. This only loads it into the editor.
+3. Review it, then select **Save changes** to apply it.
+
+**Important Notes:**
+- Saving the complete configuration replaces every entity list atomically. If
+  any entity is invalid, nothing is saved.
+- Options unrelated to entity lists, including connection settings, are preserved.
+- A backup contains entities only; it does not include or restore connection settings.
+- Valid UIDs are retained when a backup is restored to the same PLC entry. When
+  importing into another entry, or when UIDs are missing or duplicated, safe
+  UIDs are generated.
+
+## Upgrading from 6.x
+
+Version 7.0.0 moved entity management from the integration options to the Side
+Panel. Existing configurations are retained and require no manual migration:
+entities, their settings and their UIDs are unchanged. After upgrading, manage
+entities in the Side Panel; **Configure** continues to edit connection settings.
+Before a major upgrade, download an entity backup from **Advanced YAML**.
+
+## Next Steps
+
+- Learn about [S7 Addressing](addressing.md)
+- Explore [Advanced Features](advanced-features.md) like State Synchronization, Entity Sync, and Performance Metrics
+- Check [Examples](examples.md) for common use cases

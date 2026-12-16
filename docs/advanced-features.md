@@ -1,6 +1,18 @@
 # Advanced Features
 
-This document covers advanced functionality including State Synchronization, Entity Sync, and Performance Metrics.
+This document covers the features that go beyond reading and writing a single
+address.
+
+## Contents
+
+- [State Synchronization](#state-synchronization): keep a command address aligned with the real PLC state
+- [Pulse Command Mode](#pulse-command-mode): send a pulse instead of a steady state
+- [Single-fire Command Mode](#single-fire-command-mode): write a command bit that the PLC resets
+- [Entity Sync](#entity-sync): push any Home Assistant entity to a PLC address
+- [Services](#services): write several values at once, check the connection
+- [Manual Connection Control](#manual-connection-control): suspend the PLC connection
+- [Write Batching](#write-batching): how simultaneous writes are grouped
+- [Performance Metrics](#performance-metrics): diagnostic sensors
 
 ## State Synchronization
 
@@ -277,10 +289,10 @@ Entity Syncs appear as sensor entities in Home Assistant showing the last succes
 To create an entity sync:
 
 1. Open the **S7 PLC Side Panel** from the sidebar.
-2. Select the PLC and choose **Add** on the **Entity Sync** tab.
-3. Select **Entity Sync** as the entity type
+2. Select the PLC, then **Entity Syncs** in the category list.
+3. Choose **Add entity sync**.
 4. Configure the following fields:
-   - **Address**: The PLC address where values will be written (e.g., `DB1,R0` for a REAL, `DB1,W0` for an INT)
+   - **Address**: The PLC address where values will be written (e.g., `DB1,R0` for a REAL, `DB1,I0` for an INT)
    - **Source Entity**: The Home Assistant entity to monitor (use the entity picker to select any entity)
    - **Name** (optional): A friendly name for the entity sync (defaults to "Entity Sync [address]")
 5. Save the configuration
@@ -345,20 +357,6 @@ Entity Sync items expose useful diagnostic attributes:
 
 Access these attributes in automations, scripts, or display them on dashboards to monitor Entity Sync performance.
 
-### Sending time-of-day values
-
-To send a local clock time to a Siemens DB, choose a `time.*` entity or a
-time-only `input_datetime` as the source and use `DB2,TOD0` or
-`DB2,TIME_OF_DAY0` as the destination. No value conversion is needed.
-Valid states include `06:30`, `06:30:15` and `06:30:15.250000`. Dates,
-timezone offsets and fractions finer than one millisecond are skipped.
-
-For a LOGO! BCD WORD use the existing [LOGO! time conversion](value-conversions.md).
-Entity Sync sends the source value on connection and after reconnection,
-including when the entry has no polled tags. The diagnostic sensor shows the
-last successful write. For direct PLC feedback and control use a
-[Time entity](configuration.md#time).
-
 ### Data Type Handling
 
 Entity Sync items automatically detect the PLC data type from the address and handle conversions:
@@ -385,7 +383,7 @@ Entity Sync items automatically detect the PLC data type from the address and ha
 - **DINT/DWORD** (`DB#,DW#`): Converts to 32-bit integer (signed DINT, unsigned DWORD)
 - **BYTE** (`DB#,B#`): Converts to unsigned byte (0 to 255)
 
-If the source state is invalid for the selected PLC type, Entity Sync skips the write and increments `error_count`.
+If the source entity provides a non-numeric state (e.g., "unavailable", "unknown") or an invalid boolean state for BIT addresses, the write is skipped and `error_count` increments. The Entity Sync logs a warning to help with troubleshooting.
 
 ### Behavior Notes
 
@@ -449,6 +447,88 @@ Combine a `number` entity (for PLC → HA data flow) with an `entity_sync` (for 
 
 ---
 
+## Services
+
+The integration registers two services (actions) that can be used in
+automations and scripts, or tested in **Developer tools → Actions**.
+
+### `s7plc.write_multi`
+
+Writes several values to the PLC in one batch. Use it to set a group of
+addresses together, for example a recipe, without creating an entity for each
+address.
+
+| Field | Description |
+|---|---|
+| `entry_id` | The PLC entry to write to. In the UI, pick the PLC from the list. |
+| `writes` | A list of `address` / `value` pairs. |
+
+```yaml
+action: s7plc.write_multi
+data:
+  entry_id: 0123456789abcdef0123456789abcdef
+  writes:
+    - address: "DB1,X0.0"
+      value: true
+    - address: "DB1,W10"
+      value: 42
+    - address: "DB1,REAL20"
+      value: 3.14
+```
+
+Each value must fit the data type of its address. Values are written as given:
+entity settings such as value conversions do not apply. Failed writes are
+reported in the Home Assistant log.
+
+> [!CAUTION]
+> This service writes to any address you give it. Double-check addresses and
+> data types, because a wrong offset overwrites other PLC data.
+
+### `s7plc.health_check`
+
+Performs a lightweight connectivity check against the PLC and writes the result
+(success, latency and error, if any) to the Home Assistant log. It opens the
+connection if needed, so it can be used to verify a PLC that has no entities.
+
+```yaml
+action: s7plc.health_check
+data:
+  entry_id: 0123456789abcdef0123456789abcdef
+```
+
+To find the `entry_id` for YAML, select the PLC in the UI mode of the action
+editor and then switch to YAML mode.
+
+---
+
+## Manual Connection Control
+
+With **Manual connection control** enabled in the
+[connection settings](configuration.md#connection-settings-reference), the PLC
+device gets an **Enable connection** switch.
+
+- **Off**: the integration closes the PLC connection and stops every
+  reconnection attempt. Entities follow their
+  [availability policy](configuration.md#per-entity-availability).
+- **On**: normal operation resumes.
+
+Use it to free the PLC connection during maintenance or a program download, or
+to silence a PLC that is switched off for a long time. The switch position is
+kept across restarts. The connection binary sensor reports the current setting
+in its `connection_enabled` attribute.
+
+---
+
+## Write Batching
+
+With **Enable write batching** (on by default), writes issued within a 50 ms
+window are combined into a single PLC request. This makes scenes and groups
+that switch many entities at once noticeably faster and reduces the load on the
+PLC. Disable it in the connection settings only if your PLC has problems with
+multi-item write requests.
+
+---
+
 ## Performance Metrics
 
 The integration can optionally expose **14 diagnostic sensors** that report real-time connection health and communication statistics from the underlying `pyS7` library. These sensors appear under the **Diagnostic** section of the device page and require no manual entity configuration.
@@ -458,7 +538,7 @@ The integration can optionally expose **14 diagnostic sensors** that report real
 Metrics are **disabled by default**. To enable them:
 
 1. During initial setup, check **"Enable performance metrics"** on the connection configuration step.
-2. For an existing integration, go to **Settings → Devices & Services → S7 PLC → Configure** and enable the option in the connection Options Flow.
+2. For an existing PLC, go to **Settings → Devices & Services → Siemens S7 → Configure** and enable the option.
 3. The integration reloads and creates the 14 diagnostic sensors automatically.
 
 ### Available Sensors
@@ -504,7 +584,7 @@ Metrics are **disabled by default**. To enable them:
 
 ### Diagnostics Download
 
-When metrics are enabled, the full metrics dictionary is also included in the Home Assistant diagnostics download (**Settings → Devices & Services → S7 PLC → Download diagnostics**). This exposes additional internal counters (e.g., `last_read_duration`, `read_errors`, `write_errors`, `timeout_errors`) that are not surfaced as individual sensors but can be useful for advanced troubleshooting.
+When metrics are enabled, the full metrics dictionary is also included in the Home Assistant diagnostics download (**Settings → Devices & Services → Siemens S7 → ⋮ → Download diagnostics**). This exposes additional internal counters (e.g., `last_read_duration`, `read_errors`, `write_errors`, `timeout_errors`) that are not surfaced as individual sensors but can be useful for advanced troubleshooting.
 
 ### Notes
 
