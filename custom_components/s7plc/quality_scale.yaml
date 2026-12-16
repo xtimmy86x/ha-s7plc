@@ -1,6 +1,6 @@
 # Integration Quality Scale tracking for s7plc.
 #
-# Audited against the official Home Assistant rule set on 2026-09-01:
+# Audited against the official Home Assistant rule set on 2026-12-16:
 # https://developers.home-assistant.io/docs/core/integration-quality-scale/
 #
 # This is a custom integration, so this checklist records progress only. It does
@@ -32,7 +32,7 @@ rules:
     comment: The runtime dependency and exact version are declared in manifest.json.
   docs-actions:
     status: todo
-    comment: The custom health_check and write_multi actions need complete end-user action documentation.
+    comment: health_check and write_multi are defined in services.yaml, but end-user examples and documentation are missing.
   docs-conditions:
     status: done
     comment: The integration provides no custom automation conditions, so there are none to document.
@@ -44,7 +44,7 @@ rules:
     comment: README.md contains HACS and manual installation instructions.
   docs-removal-instructions:
     status: todo
-    comment: Entity removal is documented, but removal of the integration itself is not.
+    comment: Entity removal is documented, but the README does not explain how to remove the integration and its config entry.
   docs-triggers:
     status: done
     comment: The integration provides no custom automation triggers, so there are none to document.
@@ -100,7 +100,7 @@ rules:
     comment: Siemens S7 connections configured by this integration do not use credentials or authentication tokens.
   test-coverage:
     status: todo
-    comment: CI currently enforces 78.5%, below the rule's required coverage above 95% for every module.
+    comment: CI enforces 78.5% coverage, below the rule's required coverage above 95% for every module.
 
   # Gold
   devices:
