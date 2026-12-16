@@ -182,8 +182,7 @@ def test_build_expected_unique_ids_empty_options_with_metrics():
 
 
 def test_build_expected_unique_ids_traditional_cover_variants():
-    """Traditional covers (open_command_address required, close optional)
-    get their uid-based id."""
+    """Non-toggle covers without a position address require both commands."""
     # opened_state present
     ids = build_expected_unique_ids("d", {
         "covers": [{
@@ -217,7 +216,7 @@ def test_build_expected_unique_ids_traditional_cover_variants():
     assert "uid-command" in ids
 
     # missing close_command_address (and no position_state_address): no
-    # entity is created — traditional covers require both.
+    # entity is created unless toggle mode is enabled.
     ids = build_expected_unique_ids("d", {
         "covers": [{"open_command_address": "DB1,X0.0", "uid": "uid-missing-close"}],
     })
@@ -228,6 +227,26 @@ def test_build_expected_unique_ids_traditional_cover_variants():
         "covers": [{"close_command_address": "DB1,X0.1", "uid": "uid-incomplete"}],
     })
     assert "uid-incomplete" not in ids
+
+
+def test_toggle_cover_expected_ids_and_area():
+    """A single command is sufficient in toggle mode, but it is still required."""
+    options = {
+        "covers": [
+            {
+                "uid": "uid-toggle",
+                "toggle_mode": True,
+                "open_command_address": "M2.0",
+                "area": "garage",
+            },
+            {"uid": "uid-no-command", "toggle_mode": True, "area": "garage"},
+        ]
+    }
+
+    ids = build_expected_unique_ids("dev", options)
+    assert "uid-toggle" in ids
+    assert "uid-no-command" not in ids
+    assert build_entity_area_map("dev", options) == {"uid-toggle": "garage"}
 
 
 def test_build_expected_unique_ids_skips_items_without_address():

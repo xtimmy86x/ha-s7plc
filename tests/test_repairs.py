@@ -155,6 +155,37 @@ def test_async_step_confirm_removes_orphans(entry_with_orphans):
     assert result["type"] == "create_entry"
 
 
+def test_confirm_preserves_toggle_cover_and_removes_orphans(entry_with_orphans):
+    """Repair must keep a working single-button cover alongside real orphans."""
+    from homeassistant.helpers import entity_registry as er
+
+    hass, entry, entity_reg = entry_with_orphans
+    entry.options["covers"] = [
+        {
+            "uid": "garage",
+            "toggle_mode": True,
+            "open_command_address": "M2.0",
+            "cover_position_feedback": "both",
+            "opening_state_address": "M2.1",
+            "closing_state_address": "M2.2",
+            "cover_opening_address": "M2.3",
+            "cover_closing_address": "M2.4",
+        }
+    ]
+    entity_reg.entities["cover.garage"] = er.MockEntityRegistryEntry(
+        entity_id="cover.garage", unique_id="garage", config_entry_id=entry.entry_id
+    )
+    flow = repairs.OrphanedEntitiesRepairFlow(entry.entry_id)
+    flow.hass = hass
+    flow.async_create_entry = lambda data: {"type": "create_entry", "data": data}
+
+    asyncio.run(flow.async_step_confirm(user_input={}))
+
+    assert "cover.garage" in entity_reg.entities
+    assert "sensor.old_sensor" not in entity_reg.entities
+    assert "switch.old_switch" not in entity_reg.entities
+
+
 @pytest.mark.parametrize("user_input", [None, {}])
 def test_async_step_confirm_completes_if_entry_not_found(user_input):
     """A stale repair completes so HA's flow manager removes the issue."""
