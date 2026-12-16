@@ -85,6 +85,7 @@ from .const import (
     CONF_TARGET_TEMPERATURE_ADDRESS,
     CONF_TEXTS,
     CONF_TIMES,
+    CONF_TOGGLE_MODE,
     CONF_UID,
     CONNECTION_TYPE_TSAP,
     CONTROL_MODE_DIRECT,
@@ -93,6 +94,7 @@ from .const import (
     DEFAULT_PULSE_DURATION,
     DEFAULT_RACK,
     DEFAULT_SLOT,
+    DEFAULT_TOGGLE_MODE,
     DOMAIN,
     OPTION_KEYS,
 )
@@ -453,7 +455,11 @@ def _item_has_required_fields(option_key: str, item: Mapping[str, Any]) -> bool:
         if item.get(CONF_POSITION_STATE_ADDRESS):
             return True
         return bool(
-            item.get(CONF_OPEN_COMMAND_ADDRESS) and item.get(CONF_CLOSE_COMMAND_ADDRESS)
+            item.get(CONF_OPEN_COMMAND_ADDRESS)
+            and (
+                item.get(CONF_CLOSE_COMMAND_ADDRESS)
+                or item.get(CONF_TOGGLE_MODE, DEFAULT_TOGGLE_MODE)
+            )
         )
     if option_key == CONF_CLIMATES:
         if not item.get(CONF_CURRENT_TEMPERATURE_ADDRESS):
